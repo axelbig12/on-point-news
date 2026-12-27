@@ -1,0 +1,48 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/supabase/server";
+
+const val=(f:FormData,k:string)=>String(f.get(k)||"").trim();
+const fail=(id:string,msg:string):never=>redirect("/admin/"+id+"?error="+encodeURIComponent(msg));
+
+export async function createDraft(form:FormData) {
+  const {db,user}=await requireAdmin();
+  const headline=val(form,"headline"), body=val(form,"body"), category_id=Number(val(form,"category_id"));
+  if(!headline||!body||!category_id) redirect("/admin/new?error=Complete+all+required+fields");
+  const slug=headline.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,70)+"-"+crypto.randomUUID().slice(0,6);
+  const {data:author}=await db.from("authors").select("id").eq("profile_id",user.id).maybeSingle();
+  if(!author) redirect("/admin/new?error=Newsroom+author+profile+is+missing");
+  const {data,error}=await db.from("articles").insert({headline,body,category_id,author_id:author.id,slug,status:"draft"}).select("id").single();
+  if(error) redirect("/admin/new?error="+encodeURIComponent(error.message));
+  revalidatePath("/");
+  redirect("/admin/"+data.id);
+}
+
+export async function saveDraft(form:FormData) {
+  const {db}=await requireAdmin();
+  const id=val(form,"id");
+  const headline=val(form,"headline"), body=val(form,"body"), category_id=Number(val(form,"category_id"));
+  if(!headline||!body||!category_id) fail(id,"Headline, category and story are required.");
+  const {error}=await db.from("articles").update({headline,body,category_id,subtitle:val(form,"subtitle")||null,status:"draft"}).eq("id",id);
+  if(error) fail(id,error.message);
+  revalidatePath("/");
+  redirect("/admin/"+id+"?saved=1");
+}
+
+export async function publishArticle(form:FormData) {
+  const {db,user}=await requireAdmin();
+  const id=val(form,"id"), sources=val(form,"sources").split("\n").map(x=>x.trim()).filter(Boolean);
+  if(!form.has("check_sources")||!form.has("check_facts")||!form.has("check_rights")||!sources.length) fail(id,"Complete all checks and add at least one source.");
+  const {error:sourceDelete}=await db.from("sources").delete().eq("article_id",id);
+  if(sourceDelete) fail(id,sourceDelete.message);
+  const rows=sources.map(value=>{try{const u=new URL(value);return {article_id:id,name:u.hostname.replace(/^www\./,""),url:value};}catch{return {article_id:id,name:value};}});
+  const {error:sourceAdd}=await db.from("sources").insert(rows);
+  if(sourceAdd) fail(id,sourceAdd.message);
+  const approval=await db.from("articles").update({status:"approved",approved_by:user.id,approved_at:new Date().toISOString()}).eq("id",id);
+  if(approval.error) fail(id,approval.error.message);
+  const published=await db.from("articles").update({status:"published",publish_at:new Date().toISOString()}).eq("id",id);
+  if(published.error) fail(id,published.error.message);
+  revalidatePath("/");
+  redirect("/admin?published=1");
+}
