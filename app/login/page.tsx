@@ -3,7 +3,7 @@ import { signIn } from "./actions";
 
 export default async function Login({ searchParams }: { searchParams: Promise<{error?:string}> }) {
   const { error } = await searchParams;
-  return <main style={{maxWidth:440,margin:"80px auto",padding:24,fontFamily:"Arial,sans-serif"}}>
+  return <main className="login-shell" style={{maxWidth:440,margin:"80px auto",padding:24,fontFamily:"Arial,sans-serif"}}>
     <Link href="/" style={{color:"#c92332",fontWeight:800,textDecoration:"none"}}>← ON POINT NEWS</Link>
     <h1 style={{font:"bold 38px Georgia,serif",color:"#101f33",marginTop:28}}>Newsroom sign in</h1>
     <p style={{color:"#657184",lineHeight:1.6}}>Sign in with your newsroom owner account to review and manage articles.</p>
