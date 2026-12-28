@@ -12,6 +12,7 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
   const [alt, setAlt] = useState(initialImage?.alt || "");
   const [caption, setCaption] = useState(initialImage?.caption || "");
   const [credit, setCredit] = useState(initialImage?.credit || "");
+  const [license, setLicense] = useState("Not specified");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -45,7 +46,7 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
       const { data: publicData } = supabase.storage.from("media").getPublicUrl(path);
       const { data: media, error: mediaError } = await supabase
         .from("media")
-        .insert({ path: publicData.publicUrl, alt: alt.trim(), caption: caption.trim() || null, credit: credit.trim() })
+        .insert({ path: publicData.publicUrl, alt: alt.trim(), caption: caption.trim() || null, credit: credit.trim(), license: license.trim() || "Not specified" })
         .select("id")
         .single();
       if (mediaError) throw mediaError;
@@ -103,6 +104,10 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
       <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
         Photo credit
         <input name="image_credit" value={credit} onChange={(event) => setCredit(event.target.value)} placeholder="Photographer or image source" style={field} />
+      </label>
+      <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
+        Image license / usage rights
+        <input name="image_license" value={license} onChange={(event) => setLicense(event.target.value)} placeholder="e.g. Used with permission, CC BY 4.0" style={field} />
       </label>
       {busy && <p role="status" style={{ margin: 0, color: "#657184" }}>Uploading image…</p>}
       {message && <p role="status" style={{ margin: 0, color: message.includes("failed") || message.includes("Please") ? "#a11" : "#16713b" }}>{message}</p>}
