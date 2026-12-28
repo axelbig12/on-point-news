@@ -15,7 +15,7 @@ export async function createDraft(form:FormData) {
   if(!author) redirect("/admin/new?error=Newsroom+author+profile+is+missing");
   const {data,error}=await db.from("articles").insert({headline,body,category_id,image_id,author_id:author.id,slug,status:"draft"}).select("id").single();
   if(error) redirect("/admin/new?error="+encodeURIComponent(error.message));
-  if(image_id){const {error:mediaError}=await db.from("media").update({alt:val(form,"image_alt"),caption:val(form,"image_caption")||null,credit:val(form,"image_credit")}).eq("id",image_id);if(mediaError) redirect("/admin/new?error="+encodeURIComponent(mediaError.message));}
+  if(image_id){const {error:mediaError}=await db.from("media").update({alt:val(form,"image_alt"),caption:val(form,"image_caption")||null,credit:val(form,"image_credit"),license:val(form,"image_license")||"Not specified"}).eq("id",image_id);if(mediaError) redirect("/admin/new?error="+encodeURIComponent(mediaError.message));}
   revalidatePath("/");
   redirect("/admin/"+data.id);
 }
