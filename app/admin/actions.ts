@@ -8,12 +8,12 @@ const fail=(id:string,msg:string):never=>redirect("/admin/"+id+"?error="+encodeU
 
 export async function createDraft(form:FormData) {
   const {db,user}=await requireAdmin();
-  const headline=val(form,"headline"), body=val(form,"body"), category_id=Number(val(form,"category_id"));
+  const headline=val(form,"headline"), body=val(form,"body"), category_id=Number(val(form,"category_id")), image_id=val(form,"image_id")||null;
   if(!headline||!body||!category_id) redirect("/admin/new?error=Complete+all+required+fields");
   const slug=headline.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,70)+"-"+crypto.randomUUID().slice(0,6);
   const {data:author}=await db.from("authors").select("id").eq("profile_id",user.id).maybeSingle();
   if(!author) redirect("/admin/new?error=Newsroom+author+profile+is+missing");
-  const {data,error}=await db.from("articles").insert({headline,body,category_id,author_id:author.id,slug,status:"draft"}).select("id").single();
+  const {data,error}=await db.from("articles").insert({headline,body,category_id,image_id,author_id:author.id,slug,status:"draft"}).select("id").single();
   if(error) redirect("/admin/new?error="+encodeURIComponent(error.message));
   revalidatePath("/");
   redirect("/admin/"+data.id);
@@ -22,9 +22,9 @@ export async function createDraft(form:FormData) {
 export async function saveDraft(form:FormData) {
   const {db}=await requireAdmin();
   const id=val(form,"id");
-  const headline=val(form,"headline"), body=val(form,"body"), category_id=Number(val(form,"category_id"));
+  const headline=val(form,"headline"), body=val(form,"body"), category_id=Number(val(form,"category_id")), image_id=val(form,"image_id")||null;
   if(!headline||!body||!category_id) fail(id,"Headline, category and story are required.");
-  const {error}=await db.from("articles").update({headline,body,category_id,subtitle:val(form,"subtitle")||null,status:"draft"}).eq("id",id);
+  const {error}=await db.from("articles").update({headline,body,category_id,image_id,subtitle:val(form,"subtitle")||null,status:"draft"}).eq("id",id);
   if(error) fail(id,error.message);
   revalidatePath("/");
   redirect("/admin/"+id+"?saved=1");
