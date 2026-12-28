@@ -1,0 +1,47 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { serverDb } from "@/lib/supabase/server";
+
+export const revalidate = 60;
+
+export default async function CategoryPage({params}:{params:Promise<{slug:string}>}) {
+  const {slug}=await params;
+  const db=await serverDb();
+  const {data:category}=await db.from("categories").select("id,name,slug").eq("slug",slug).maybeSingle();
+  if(!category) notFound();
+  const {data:stories,error}=await db.from("articles")
+    .select("id,headline,subtitle,slug,publish_at,authors(name),media(path,alt)")
+    .eq("category_id",category.id)
+    .eq("status","published")
+    .lte("publish_at",new Date().toISOString())
+    .order("publish_at",{ascending:false})
+    .limit(50);
+  if(error) throw new Error("Unable to load category stories.");
+  return <main className="category-page" style={{maxWidth:1180,margin:"auto",padding:"0 24px",fontFamily:"Arial,Helvetica,sans-serif",color:"#172334"}}>
+    <div style={{padding:"14px 0",borderBottom:"1px solid #dce1e7"}}><Link href="/" style={{fontSize:12,fontWeight:800,color:"#c92332",textDecoration:"none"}}>← ON POINT NEWS</Link></div>
+    <header style={{textAlign:"left",padding:"42px 0 24px",borderBottom:"3px solid #101f33"}}>
+      <span style={{fontSize:10,fontWeight:900,letterSpacing:".16em",color:"#c92332"}}>ON POINT NEWS · CATEGORY</span>
+      <h1 style={{font:"bold clamp(38px,5vw,58px)/1.05 Georgia,serif",margin:"12px 0"}}>{category.name}</h1>
+      <p style={{color:"#657184",lineHeight:1.7,margin:0}}>The latest editor-approved reporting in {category.name}.</p>
+    </header>
+    <section style={{padding:"26px 0"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",borderBottom:"1px solid #dce1e7",paddingBottom:14}}>
+        <h2 style={{font:"bold 27px Georgia,serif",margin:0}}>Latest {category.name} stories</h2>
+        <Link href="/" style={{fontSize:12,fontWeight:800,color:"#101f33",textDecoration:"none"}}>ALL NEWS →</Link>
+      </div>
+      {stories?.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",borderLeft:"1px solid #dce1e7",borderTop:"1px solid #dce1e7",marginTop:18}}>
+        {stories.map((story:any)=><article key={story.id} style={{padding:22,borderRight:"1px solid #dce1e7",borderBottom:"1px solid #dce1e7"}}>
+          {story.media?.path&&<img src={story.media.path} alt={story.media.alt||story.headline} style={{width:"100%",height:170,objectFit:"cover",marginBottom:14}}/>}
+          <h3 style={{font:"bold 23px/1.2 Georgia,serif",margin:"8px 0 12px"}}><Link href={"/article/"+story.slug} style={{color:"#172334",textDecoration:"none"}}>{story.headline}</Link></h3>
+          {story.subtitle&&<p style={{fontSize:14,color:"#657184",lineHeight:1.6}}>{story.subtitle}</p>}
+          <p style={{fontSize:11,color:"#657184"}}>{story.authors?.name||"On Point News"} · {new Date(story.publish_at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}</p>
+          <Link href={"/article/"+story.slug} style={{fontSize:12,fontWeight:800,color:"#c92332",textDecoration:"none"}}>READ STORY →</Link>
+        </article>)}
+      </div> : <div style={{marginTop:18,padding:28,background:"#f3f5f7",borderLeft:"4px solid #c92332"}}>
+        <h3 style={{font:"bold 23px Georgia,serif",margin:"0 0 8px"}}>No published stories in {category.name} yet.</h3>
+        <p style={{color:"#657184",lineHeight:1.7,margin:0}}>When a story in this category is approved and published, it will appear here automatically.</p>
+      </div>}
+    </section>
+    <footer style={{padding:"24px 0",borderTop:"1px solid #dce1e7",fontSize:11,color:"#657184"}}>© 2026 On Point News. The News. Straight to the Point.</footer>
+  </main>;
+}
