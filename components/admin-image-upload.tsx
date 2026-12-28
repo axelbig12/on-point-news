@@ -70,15 +70,15 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
       </label>
       <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
         Image description (alt text)
-        <input value={alt} onChange={(event) => setAlt(event.target.value)} placeholder="Describe what the image shows" style={field} />
+        <input name="image_alt" value={alt} onChange={(event) => setAlt(event.target.value)} placeholder="Describe what the image shows" style={field} />
       </label>
       <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
         Caption
-        <input value={caption} onChange={(event) => setCaption(event.target.value)} placeholder="Optional caption" style={field} />
+        <input name="image_caption" value={caption} onChange={(event) => setCaption(event.target.value)} placeholder="Optional caption" style={field} />
       </label>
       <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
         Photo credit
-        <input value={credit} onChange={(event) => setCredit(event.target.value)} placeholder="Photographer or image source" style={field} />
+        <input name="image_credit" value={credit} onChange={(event) => setCredit(event.target.value)} placeholder="Photographer or image source" style={field} />
       </label>
       {busy && <p role="status" style={{ margin: 0, color: "#657184" }}>Uploading image…</p>}
       {message && <p role="status" style={{ margin: 0, color: message.includes("failed") || message.includes("Please") ? "#a11" : "#16713b" }}>{message}</p>}
