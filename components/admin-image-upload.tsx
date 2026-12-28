@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 
 type ExistingImage = { path?: string; alt?: string | null; caption?: string | null; credit?: string | null } | null;
 
 export default function AdminImageUpload({ initialImageId = null, initialImage = null }: { initialImageId?: string | null; initialImage?: ExistingImage }) {
+  const fileInput = useRef<HTMLInputElement>(null);
   const [imageId, setImageId] = useState<string | null>(initialImageId);
   const [preview, setPreview] = useState<string | null>(initialImage?.path || null);
   const [alt, setAlt] = useState(initialImage?.alt || "");
@@ -64,10 +65,30 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
         <p style={{ margin: "5px 0 0", color: "#657184", fontSize: 13 }}>JPG, PNG, or WebP · maximum 4 MB.</p>
       </div>
       {preview && <img src={preview} alt={alt || "Featured image preview"} style={{ width: "100%", maxHeight: 280, objectFit: "cover", borderRadius: 4 }} />}
-      <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
-        Choose image
-        <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => upload(event.target.files?.[0])} />
-      </label>
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        disabled={busy}
+        onChange={(event) => upload(event.target.files?.[0])}
+        style={{ display: "none" }}
+        aria-label="Choose a featured image"
+      />
+      <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", padding: 14, background: "#f7f8fa", border: "1px dashed #b9c3cf", borderRadius: 6 }}>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => fileInput.current?.click()}
+          style={{ display: "inline-flex", alignItems: "center", gap: 9, padding: "11px 16px", background: "#101f33", color: "#fff", border: 0, borderRadius: 5, fontSize: 13, fontWeight: 800, cursor: busy ? "wait" : "pointer", opacity: busy ? 0.65 : 1 }}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <path d="m17 8-5-5-5 5M12 3v12" />
+          </svg>
+          {preview ? "Replace image" : "Choose a photo"}
+        </button>
+        <span style={{ color: "#657184", fontSize: 12 }}>Select a JPG, PNG, or WebP file from your computer.</span>
+      </div>
       <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
         Image description (alt text)
         <input name="image_alt" value={alt} onChange={(event) => setAlt(event.target.value)} placeholder="Describe what the image shows" style={field} />
