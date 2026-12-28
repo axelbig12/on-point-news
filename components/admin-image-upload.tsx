@@ -27,6 +27,7 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
     }
     setBusy(true);
     setMessage("");
+    let stage = "Uploading image";
     try {
       const supabase = createBrowserClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -40,6 +41,7 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
         upsert: false,
       });
       if (uploadError) throw uploadError;
+      stage = "Saving image details";
       const { data: publicData } = supabase.storage.from("media").getPublicUrl(path);
       const { data: media, error: mediaError } = await supabase
         .from("media")
@@ -51,7 +53,8 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
       setPreview(publicData.publicUrl);
       setMessage("Image uploaded and attached to this draft.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Image upload failed. Please try again.");
+      const detail = error && typeof error === "object" && "message" in error ? String((error as { message: unknown }).message) : error instanceof Error ? error.message : String(error);
+      setMessage(`${stage} failed: ${detail || "Unknown error. Please try again."}`);
     } finally {
       setBusy(false);
     }
