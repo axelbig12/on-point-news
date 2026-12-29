@@ -2,7 +2,8 @@ name: On Point News - 12 Hour Research
 
 on:
   schedule:
-    - cron: "0 */12 * * *"
+    - cron: "17 6,18 * * *"
+      timezone: "America/New_York"
   workflow_dispatch:
 
 permissions:
