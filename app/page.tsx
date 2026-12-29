@@ -2,20 +2,163 @@ import Link from "next/link";
 import { serverDb } from "@/lib/supabase/server";
 
 export const revalidate = 60;
-const categories=[["World","world"],["U.S.","us"],["Politics","politics"],["Business","business"],["Technology","technology"],["Health","health"],["Sports","sports"],["Entertainment","entertainment"],["Lifestyle","lifestyle"],["Education","education"],["Opinion","opinion"]];
 
-export default async function Home(){
-  const db=await serverDb();
-  const {data:stories}=await db.from("articles").select("id,headline,subtitle,slug,publish_at,categories(name,slug),authors(name),media(path,alt)").eq("status","published").lte("publish_at",new Date().toISOString()).order("publish_at",{ascending:false}).limit(12);
-  return <main className="site-shell home-shell" style={{maxWidth:1180,margin:"auto",padding:"0 24px",fontFamily:"Arial,Helvetica,sans-serif",color:"#172334"}}>
-    <div className="site-topline" style={{display:"flex",justifyContent:"space-between",padding:"12px 0",borderBottom:"1px solid #dce1e7",fontSize:10,fontWeight:800,letterSpacing:".14em",color:"#657184"}}><span>INDEPENDENT NEWS · CLEAR REPORTING</span><span>THE NEWS. STRAIGHT TO THE POINT.</span></div>
-    <header className="site-masthead" style={{textAlign:"center",padding:"28px 0 22px"}}><Link href="/" style={{font:"900 46px Georgia,serif",letterSpacing:"-.06em",color:"#101f33",textDecoration:"none"}}>ON POINT <b style={{color:"#c92332"}}>NEWS</b></Link><p style={{fontSize:10,fontWeight:800,letterSpacing:".2em",color:"#657184",margin:"6px 0 0"}}>THE NEWS. STRAIGHT TO THE POINT.</p></header>
-    <nav className="category-nav" style={{display:"flex",justifyContent:"center",gap:22,flexWrap:"wrap",padding:"15px 0",borderTop:"3px solid #101f33",borderBottom:"1px solid #dce1e7"}}>{categories.map(([name,slug])=><Link key={slug} href={"/category/"+slug} style={{fontSize:11,fontWeight:800,color:"#101f33",textDecoration:"none"}}>{name.toUpperCase()}</Link>)}</nav>
-    <section style={{padding:"38px 0 24px",borderBottom:"1px solid #dce1e7"}}><span style={{fontSize:10,fontWeight:900,letterSpacing:".16em",color:"#c92332"}}>THE DAILY BRIEFING</span><h1 style={{font:"bold clamp(38px,5vw,58px)/1.04 Georgia,serif",letterSpacing:"-.04em",margin:"10px 0"}}>The stories shaping today.</h1><p style={{maxWidth:650,color:"#657184",lineHeight:1.7}}>Reporting that gets to the point. Explore the latest headlines, understand the context and stay informed across the issues that matter.</p></section>
-    <section className="latest-section" style={{padding:"28px 0"}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",borderTop:"3px solid #101f33",padding:"14px 0"}}><h2 style={{font:"bold 28px Georgia,serif",margin:0}}>Latest stories</h2><span style={{fontSize:10,fontWeight:800,letterSpacing:".13em",color:"#657184"}}>VERIFIED & EDITOR APPROVED</span></div>
-      {stories?.length?<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:0,borderTop:"1px solid #dce1e7",borderLeft:"1px solid #dce1e7"}}>{stories.map((s:any)=><article key={s.id} style={{padding:22,borderRight:"1px solid #dce1e7",borderBottom:"1px solid #dce1e7"}}>{(s.media as any)?.path&&<img src={(s.media as any).path} alt={(s.media as any).alt||s.headline} style={{width:"100%",height:170,objectFit:"cover",marginBottom:14}}/>}<span style={{fontSize:10,fontWeight:900,letterSpacing:".14em",color:"#c92332"}}>{s.categories?.name||"NEWS"}</span><h3 style={{font:"bold 23px/1.2 Georgia,serif",margin:"12px 0"}}><Link href={"/article/"+s.slug} style={{color:"#172334",textDecoration:"none"}}>{s.headline}</Link></h3>{s.subtitle&&<p style={{color:"#657184",lineHeight:1.6,fontSize:14}}>{s.subtitle}</p>}<p style={{fontSize:11,color:"#657184"}}>{s.authors?.name||"On Point News"} · {new Date(s.publish_at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}</p><Link href={"/article/"+s.slug} style={{fontSize:12,fontWeight:800,color:"#c92332",textDecoration:"none"}}>READ STORY →</Link></article>)}</div>:<div style={{padding:"36px 22px",background:"#f3f5f7",borderLeft:"4px solid #c92332"}}><h3 style={{font:"bold 24px Georgia,serif",margin:"0 0 8px"}}>Our newsroom is getting ready.</h3><p style={{color:"#657184",lineHeight:1.7,margin:0}}>There are no published stories yet. Our editors are preparing the first reports. Every article is reviewed and approved before it appears here.</p></div>}
-    </section>
-    <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:28,padding:"30px 0",borderTop:"1px solid #dce1e7"}}><div><span style={{fontSize:10,fontWeight:900,letterSpacing:".16em",color:"#c92332"}}>OUR STANDARD</span><h2 style={{font:"bold 30px Georgia,serif"}}>Accuracy over speed. Context over noise.</h2><p style={{color:"#657184",lineHeight:1.7}}>We believe readers deserve reporting that is transparent, carefully checked and easy to understand.</p></div><div style={{background:"#f3f5f7",padding:22}}><h3 style={{font:"bold 22px Georgia,serif"}}>Editorial promise</h3><ul style={{color:"#657184",lineHeight:2,paddingLeft:20}}><li>Facts checked before publication</li><li>Sources and corrections handled transparently</li><li>No article published without owner approval</li></ul><Link href="/login" style={{color:"#c92332",fontWeight:800}}>Newsroom sign in →</Link></div></section>
-    <footer style={{display:"flex",justifyContent:"space-between",gap:16,flexWrap:"wrap",padding:"25px 0",borderTop:"1px solid #dce1e7",fontSize:11,color:"#657184"}}><span>© 2026 On Point News. All rights reserved.</span><Link href="/login" style={{color:"#101f33",fontWeight:800}}>Newsroom sign in</Link></footer>
-  </main>;
+const categories = [
+  ["World", "world"], ["U.S.", "us"], ["Politics", "politics"],
+  ["Business", "business"], ["Technology", "technology"], ["Health", "health"],
+  ["Sports", "sports"], ["Entertainment", "entertainment"], ["Lifestyle", "lifestyle"],
+  ["Education", "education"], ["Opinion", "opinion"],
+];
+
+function storyDate(value: string) {
+  return new Date(value).toLocaleDateString("en-US", {
+    month: "long", day: "numeric", year: "numeric",
+  });
+}
+
+export default async function Home() {
+  const db = await serverDb();
+  const { data: stories } = await db
+    .from("articles")
+    .select("id,headline,subtitle,slug,publish_at,categories(name,slug),authors(name),media(path,alt,credit)")
+    .eq("status", "published")
+    .lte("publish_at", new Date().toISOString())
+    .order("publish_at", { ascending: false })
+    .limit(10);
+
+  const lead = stories?.[0];
+  const moreStories = stories?.slice(1) ?? [];
+
+  return (
+    <main className="site-shell home-shell" style={{ maxWidth: 1220, margin: "auto", padding: "0 24px", fontFamily: "Arial,Helvetica,sans-serif", color: "#172334" }}>
+      <div className="site-topline" style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "12px 0", borderBottom: "1px solid #dce1e7", fontSize: 10, fontWeight: 800, letterSpacing: ".14em", color: "#657184" }}>
+        <span>INDEPENDENT NEWS · CLEAR REPORTING</span>
+        <span>THE NEWS. STRAIGHT TO THE POINT.</span>
+      </div>
+
+      <header className="site-masthead" style={{ textAlign: "center", padding: "27px 0 23px" }}>
+        <Link href="/" style={{ font: "900 48px Georgia,serif", letterSpacing: "-.06em", color: "#101f33", textDecoration: "none" }}>
+          ON POINT <b style={{ color: "#c92332" }}>NEWS</b>
+        </Link>
+        <p style={{ fontSize: 10, fontWeight: 800, letterSpacing: ".2em", color: "#657184", margin: "7px 0 0" }}>THE NEWS. STRAIGHT TO THE POINT.</p>
+      </header>
+
+      <nav className="category-nav" aria-label="News categories" style={{ display: "flex", justifyContent: "center", gap: 21, flexWrap: "wrap", padding: "15px 0", borderTop: "3px solid #101f33", borderBottom: "1px solid #dce1e7" }}>
+        {categories.map(([name, slug]) => (
+          <Link key={slug} href={"/category/" + slug} style={{ fontSize: 11, fontWeight: 800, color: "#101f33", textDecoration: "none" }}>{name.toUpperCase()}</Link>
+        ))}
+      </nav>
+
+      <section className="home-intro" style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 24, padding: "35px 0 27px", borderBottom: "1px solid #dce1e7" }}>
+        <div>
+          <span style={{ fontSize: 10, fontWeight: 900, letterSpacing: ".17em", color: "#c92332" }}>THE DAILY BRIEFING</span>
+          <h1 style={{ font: "bold clamp(38px,5vw,60px)/1.02 Georgia,serif", letterSpacing: "-.045em", margin: "10px 0 12px", maxWidth: 760 }}>The world moves fast. Get the point.</h1>
+          <p style={{ maxWidth: 620, color: "#657184", lineHeight: 1.75, margin: 0 }}>Clear reporting. Useful context. The stories that matter, without the noise.</p>
+        </div>
+        <div className="home-date" style={{ background: "#101f33", color: "white", padding: "15px 19px", minWidth: 168 }}>
+          <span style={{ display: "block", fontSize: 9, fontWeight: 800, letterSpacing: ".15em", color: "#cbd4df" }}>YOUR NEWS DESK</span>
+          <strong style={{ display: "block", font: "bold 19px Georgia,serif", marginTop: 7 }}>On Point. Always.</strong>
+        </div>
+      </section>
+
+      {lead ? (
+        <section className="lead-story" aria-label="Latest lead story" style={{ display: "grid", gridTemplateColumns: "1.35fr 1fr", gap: 34, padding: "30px 0 36px", borderBottom: "1px solid #dce1e7" }}>
+          <Link href={"/article/" + lead.slug} className="lead-visual" style={{ position: "relative", display: "block", minHeight: 350, overflow: "hidden", background: "#14263c", color: "white", textDecoration: "none" }}>
+            {(lead.media as any)?.path ? (
+              <img src={(lead.media as any).path} alt={(lead.media as any).alt || lead.headline} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+            ) : (
+              <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at 78% 25%,#536d86 0,transparent 32%),linear-gradient(135deg,#101f33,#344b63)" }} />
+            )}
+            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,transparent 35%,rgba(5,16,29,.84) 100%)" }} />
+            <div style={{ position: "absolute", left: 22, bottom: 22, right: 22 }}>
+              <span style={{ display: "inline-block", background: "#c92332", padding: "7px 10px", fontSize: 9, fontWeight: 900, letterSpacing: ".15em" }}>LATEST REPORT</span>
+              <span style={{ display: "block", marginTop: 11, fontSize: 10, fontWeight: 800, letterSpacing: ".14em", color: "#e8edf2" }}>{(lead.categories as any)?.name || "NEWS"}</span>
+            </div>
+          </Link>
+          <div className="lead-copy" style={{ alignSelf: "center", padding: "8px 0" }}>
+            <span style={{ fontSize: 10, fontWeight: 900, letterSpacing: ".16em", color: "#c92332" }}>THE LEAD STORY</span>
+            <h2 style={{ font: "bold clamp(30px,3.3vw,43px)/1.08 Georgia,serif", letterSpacing: "-.035em", margin: "13px 0" }}>
+              <Link href={"/article/" + lead.slug} style={{ color: "#172334", textDecoration: "none" }}>{lead.headline}</Link>
+            </h2>
+            {lead.subtitle && <p style={{ color: "#657184", lineHeight: 1.8, fontSize: 15 }}>{lead.subtitle}</p>}
+            <p style={{ fontSize: 11, color: "#657184", marginTop: 20 }}>{(lead.authors as any)?.name || "On Point News"} · {storyDate(lead.publish_at)}</p>
+            <Link href={"/article/" + lead.slug} style={{ display: "inline-flex", alignItems: "center", gap: 10, marginTop: 8, background: "#101f33", color: "white", textDecoration: "none", padding: "13px 17px", fontSize: 10, fontWeight: 900, letterSpacing: ".12em" }}>
+              READ THE STORY <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        </section>
+      ) : (
+        <section style={{ padding: "35px 0", borderBottom: "1px solid #dce1e7" }}>
+          <div style={{ padding: "30px", background: "#f3f5f7", borderLeft: "4px solid #c92332" }}>
+            <span style={{ color: "#c92332", fontSize: 10, fontWeight: 900, letterSpacing: ".15em" }}>FROM OUR NEWSROOM</span>
+            <h2 style={{ font: "bold 30px Georgia,serif", margin: "10px 0" }}>A sharper view of the stories that matter.</h2>
+            <p style={{ color: "#657184", lineHeight: 1.7, margin: 0 }}>Our newsroom is preparing its next reports. Every article is reviewed and approved before it appears here.</p>
+          </div>
+        </section>
+      )}
+
+      <section className="latest-section" style={{ padding: "30px 0 35px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, borderTop: "3px solid #101f33", padding: "14px 0" }}>
+          <div>
+            <span style={{ color: "#c92332", fontSize: 9, fontWeight: 900, letterSpacing: ".16em" }}>STAY INFORMED</span>
+            <h2 style={{ font: "bold 29px Georgia,serif", margin: "5px 0 0" }}>More headlines</h2>
+          </div>
+          <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: ".13em", color: "#657184" }}>PUBLISHED & EDITOR APPROVED</span>
+        </div>
+        {moreStories.length ? (
+          <div className="headline-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", borderTop: "1px solid #dce1e7", borderLeft: "1px solid #dce1e7" }}>
+            {moreStories.map((story: any) => (
+              <article key={story.id} style={{ padding: 20, borderRight: "1px solid #dce1e7", borderBottom: "1px solid #dce1e7" }}>
+                {(story.media as any)?.path && <img src={(story.media as any).path} alt={(story.media as any).alt || story.headline} style={{ width: "100%", aspectRatio: "16/9", objectFit: "cover", marginBottom: 14 }} />}
+                <span style={{ color: "#c92332", fontSize: 9, fontWeight: 900, letterSpacing: ".14em" }}>{(story.categories as any)?.name || "NEWS"}</span>
+                <h3 style={{ font: "bold 21px/1.2 Georgia,serif", margin: "10px 0" }}><Link href={"/article/" + story.slug} style={{ color: "#172334", textDecoration: "none" }}>{story.headline}</Link></h3>
+                {story.subtitle && <p style={{ color: "#657184", fontSize: 13, lineHeight: 1.65 }}>{story.subtitle}</p>}
+                <p style={{ color: "#657184", fontSize: 10 }}>{(story.authors as any)?.name || "On Point News"} · {storyDate(story.publish_at)}</p>
+                <Link href={"/article/" + story.slug} style={{ color: "#c92332", fontSize: 10, fontWeight: 900, letterSpacing: ".1em", textDecoration: "none" }}>READ MORE →</Link>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p style={{ color: "#657184", fontSize: 13, lineHeight: 1.7, padding: "15px 0" }}>{lead ? "More reporting is on the way. Explore a topic below in the meantime." : "No stories have been published yet. Explore a topic below while our newsroom prepares its first reports."}</p>
+        )}
+      </section>
+
+      <section className="coverage-section" style={{ padding: "30px 0 38px", borderTop: "1px solid #dce1e7" }}>
+        <span style={{ color: "#c92332", fontSize: 10, fontWeight: 900, letterSpacing: ".16em" }}>FOLLOW THE STORY</span>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 18, margin: "8px 0 20px" }}>
+          <h2 style={{ font: "bold clamp(27px,3vw,36px) Georgia,serif", margin: 0 }}>Explore every angle.</h2>
+          <span style={{ color: "#657184", fontSize: 11 }}>Choose your coverage.</span>
+        </div>
+        <div className="topic-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 9 }}>
+          {categories.map(([name, slug], index) => (
+            <Link key={slug} href={"/category/" + slug} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "15px 14px", background: index === 0 ? "#101f33" : "#f3f5f7", color: index === 0 ? "white" : "#172334", textDecoration: "none", fontSize: 11, fontWeight: 900, letterSpacing: ".06em" }}>
+              {name.toUpperCase()} <span aria-hidden="true" style={{ color: index === 0 ? "#f28a93" : "#c92332" }}>↗</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="editorial-promise" style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 28, padding: "30px 0", borderTop: "1px solid #dce1e7" }}>
+        <div>
+          <span style={{ color: "#c92332", fontSize: 10, fontWeight: 900, letterSpacing: ".16em" }}>OUR STANDARD</span>
+          <h2 style={{ font: "bold 31px/1.1 Georgia,serif", margin: "10px 0" }}>Accuracy over speed. Context over noise.</h2>
+          <p style={{ color: "#657184", lineHeight: 1.75, maxWidth: 520 }}>We believe readers deserve reporting that is transparent, carefully checked and easy to understand. Trust is earned one story at a time.</p>
+        </div>
+        <div style={{ background: "#f3f5f7", padding: 23 }}>
+          <h3 style={{ font: "bold 22px Georgia,serif", margin: "0 0 12px" }}>The On Point promise</h3>
+          <ul style={{ color: "#657184", lineHeight: 2, paddingLeft: 19, margin: 0 }}>
+            <li>Facts checked before publication</li>
+            <li>Sources and corrections handled transparently</li>
+            <li>No article published without owner approval</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", padding: "24px 0", borderTop: "1px solid #dce1e7", fontSize: 11, color: "#657184" }}>
+        <span>© 2026 On Point News. All rights reserved.</span>
+        <span>Independent reporting. Straight to the point.</span>
+        <Link href="/login" style={{ color: "#101f33", fontWeight: 800, textDecoration: "none" }}>NEWSROOM SIGN IN →</Link>
+      </footer>
+    </main>
+  );
 }
