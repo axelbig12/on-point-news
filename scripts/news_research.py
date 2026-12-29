@@ -4,6 +4,8 @@ import hashlib, html, json, os, re, sys, time
 from html.parser import HTMLParser
 from urllib.parse import urlencode, urlparse
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+import xml.etree.ElementTree as ET
 
 SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
 SUPABASE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
@@ -92,35 +94,65 @@ def fetch_page(url):
         for obj in parser.jsonld: parts.extend(find_article_text(obj))
         parts.extend(parser.paragraphs)
         domain = (urlparse(final_url).hostname or "").lower().removeprefix("www.")
+        # Google News links must resolve to the original publisher, not a Google-hosted page.
+        if not domain or domain == "google.com" or domain.endswith(".google.com"):
+            return None
         return {"url": final_url, "domain": domain, "title": clean_text(" ".join(parser.title)), "summary": clean_text(" ".join(parts))[:5000]}
     except Exception:
         return None
 
 def fetch_candidates():
+    """Use Google News RSS for free discovery, then fetch original publisher pages."""
     candidates, seen = [], set()
     for category_id, category_name, query in CATEGORIES:
-        params = urlencode({"query": query, "mode": "ArtList", "format": "json", "maxrecords": "18", "sort": "DateDesc", "timespan": "12h"})
+        params = urlencode({
+            "q": f"{query} when:12h",
+            "hl": "en-US",
+            "gl": "US",
+            "ceid": "US:en",
+        })
+        feed_url = "https://news.google.com/rss/search?" + params
         try:
-            data = http_json("https://api.gdeltproject.org/api/v2/doc/doc?" + params, headers={"User-Agent": "OnPointNewsResearchBot/1.0"}, timeout=25)
-        except Exception as exc:
-            print(f"GDELT lookup failed for {category_name}: {type(exc).__name__}")
+            req = Request(feed_url, headers={"User-Agent": "Mozilla/5.0 (compatible; OnPointNewsResearchBot/1.0)"})
+            with urlopen(req, timeout=25) as response:
+                feed_bytes = response.read(1_500_000)
+            root = ET.fromstring(feed_bytes)
+        except HTTPError as exc:
+            print(f"Google News RSS failed for {category_name}: HTTP {exc.code}")
             continue
+        except URLError as exc:
+            print(f"Google News RSS connection failed for {category_name}: {exc.reason}")
+            continue
+        except Exception as exc:
+            print(f"Google News RSS failed for {category_name}: {type(exc).__name__}")
+            continue
+
         accepted = 0
-        for item in data.get("articles", []) if isinstance(data, dict) else []:
-            url = item.get("url", "")
-            if not url.startswith("http") or url in seen: continue
-            seen.add(url)
-            page = fetch_page(url)
-            time.sleep(0.15)
-            if not page or len(page["summary"]) < 100 or not page["domain"]: continue
+        for item in root.findall(".//item"):
+            link = (item.findtext("link") or "").strip()
+            rss_title = clean_text(item.findtext("title", ""))
+            published = clean_text(item.findtext("pubDate", ""))
+            if not link.startswith("https://") or link in seen:
+                continue
+            seen.add(link)
+            page = fetch_page(link)
+            time.sleep(0.25)
+            if not page or len(page["summary"]) < 100 or not page["domain"]:
+                continue
             candidates.append({
-                "category_id": category_id, "category": category_name,
-                "title": clean_text(page["title"] or item.get("title", ""))[:240],
-                "publisher": page["domain"], "domain": page["domain"], "url": page["url"],
-                "published_at": item.get("seendate", ""), "evidence_excerpt": page["summary"][:1800],
+                "category_id": category_id,
+                "category": category_name,
+                "title": clean_text(page["title"] or rss_title)[:240],
+                "publisher": page["domain"],
+                "domain": page["domain"],
+                "url": page["url"],
+                "published_at": published,
+                "evidence_excerpt": page["summary"][:1800],
             })
             accepted += 1
-            if accepted >= 2: break
+            if accepted >= 2:
+                break
+        print(f"Google News RSS: {category_name} produced {accepted} usable publisher page(s).")
     return candidates
 
 def supabase_request(path, method="GET", payload=None, prefer=None):
