@@ -109,36 +109,30 @@ def fetch_page(url):
         return None
 
 def fetch_candidates():
-    """Use Google News RSS for free discovery, then fetch original publisher pages."""
+    """Use Bing News RSS for free discovery, then fetch original publisher pages."""
     candidates, seen = [], set()
     for category_id, category_name, query in CATEGORIES:
         params = urlencode({
-            "q": f"{query} when:12h",
-            "hl": "en-US",
-            "gl": "US",
-            "ceid": "US:en",
+            "q": f"{query} freshness:Day",
+            "format": "rss",
         })
-        feed_url = "https://news.google.com/rss/search?" + params
+        feed_url = "https://www.bing.com/news/search?" + params
         try:
             req = Request(feed_url, headers={"User-Agent": "Mozilla/5.0 (compatible; OnPointNewsResearchBot/1.0)"})
             with urlopen(req, timeout=25) as response:
                 feed_bytes = response.read(1_500_000)
             root = ET.fromstring(feed_bytes)
         except HTTPError as exc:
-            print(f"Google News RSS failed for {category_name}: HTTP {exc.code}")
+            print(f"Bing News RSS failed for {category_name}: HTTP {exc.code}")
             continue
         except URLError as exc:
-            print(f"Google News RSS connection failed for {category_name}: {exc.reason}")
+            print(f"Bing News RSS connection failed for {category_name}: {exc.reason}")
             continue
         except Exception as exc:
-            print(f"Google News RSS failed for {category_name}: {type(exc).__name__}")
+            print(f"Bing News RSS failed for {category_name}: {type(exc).__name__}")
             continue
 
-        accepted = 0
-        attempted = 0
-        rejected_short = 0
-        rejected_redirect = 0
-        rejected_fetch = 0
+        accepted = attempted = rejected_short = rejected_fetch = 0
         for item in root.findall(".//item"):
             link = (item.findtext("link") or "").strip()
             rss_title = clean_text(item.findtext("title", ""))
@@ -151,9 +145,6 @@ def fetch_candidates():
             time.sleep(0.25)
             if not page:
                 rejected_fetch += 1
-                continue
-            if not page["domain"]:
-                rejected_redirect += 1
                 continue
             if len(page["summary"]) < 100:
                 rejected_short += 1
@@ -172,9 +163,9 @@ def fetch_candidates():
             if accepted >= 2:
                 break
         print(
-            f"Google News RSS: {category_name}: {accepted} usable page(s) from "
+            f"Bing News RSS: {category_name}: {accepted} usable page(s) from "
             f"{attempted} attempted; fetch failures={rejected_fetch}, "
-            f"short excerpts={rejected_short}, rejected redirects={rejected_redirect}."
+            f"short excerpts={rejected_short}."
         )
     return candidates
 
