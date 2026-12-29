@@ -39,13 +39,25 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
   const { slug } = await params;
   const db = await serverDb();
   const { data: a } = await db.from("articles")
-    .select("id,headline,subtitle,body,publish_at,updated_at,slug,categories(name),authors(name),sources(name,url),media(path,alt,caption,credit)")
+    .select("id,headline,subtitle,body,publish_at,updated_at,slug,category_id,categories(name,slug),authors(name),sources(name,url),media(path,alt,caption,credit)")
     .eq("slug", slug).eq("status", "published").lte("publish_at", new Date().toISOString()).maybeSingle();
   if (!a) notFound();
   const media = a.media as any;
   const category = a.categories as any;
   const author = a.authors as any;
   const articleUrl = `${siteUrl}/article/${a.slug}`;
+  const { data: relatedStories } = a.category_id
+    ? await db.from("articles")
+        .select("headline,slug,subtitle,publish_at,media(path)")
+        .eq("category_id", a.category_id)
+        .eq("status", "published")
+        .lte("publish_at", new Date().toISOString())
+        .neq("id", a.id)
+        .order("publish_at", { ascending: false })
+        .limit(3)
+    : { data: [] };
+  const shareUrl = encodeURIComponent(articleUrl);
+  const shareTitle = encodeURIComponent(a.headline);
   const articleImage = media?.path ? (media.path.startsWith("http") ? media.path : new URL(media.path, siteUrl).toString()) : undefined;
   const articleStructuredData = {
     "@context": "https://schema.org",
@@ -65,13 +77,39 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
   return <main className="article-shell" style={{ maxWidth:820, margin:"48px auto", padding:24, fontFamily:"Arial,sans-serif", color:"#172334" }}>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleStructuredData).replace(/</g, "\\u003c") }} />
     <ArticleViewTracker articleId={a.id} />
-    <Link href="/" style={{ color:"#c92332", fontWeight:800, textDecoration:"none" }}>← ON POINT NEWS</Link>
+    <nav aria-label="Breadcrumb" style={{ display:"flex", flexWrap:"wrap", gap:8, alignItems:"center", fontSize:12, color:"#657184" }}>
+      <Link href="/" style={{ color:"#c92332", fontWeight:800, textDecoration:"none" }}>ON POINT NEWS</Link>
+      <span aria-hidden="true">/</span>
+      {category?.slug ? <Link href={`/category/${category.slug}`} style={{ color:"#657184", textDecoration:"none", fontWeight:700 }}>{category.name}</Link> : <span>News</span>}
+      <span aria-hidden="true">/</span><span aria-current="page">Article</span>
+    </nav>
     <p style={{ marginTop:36, fontSize:11, fontWeight:900, letterSpacing:".15em", color:"#c92332" }}>{category?.name || "NEWS"}</p>
     <h1 style={{ font:"bold clamp(36px,6vw,54px)/1.08 Georgia,serif", letterSpacing:"-.03em" }}>{a.headline}</h1>
     {a.subtitle && <p style={{ fontSize:21, lineHeight:1.5, color:"#657184" }}>{a.subtitle}</p>}
     <p style={{ fontSize:12, color:"#657184", borderBottom:"1px solid #dce1e7", paddingBottom:18 }}>{author?.name || "On Point News"} · {new Date(a.publish_at).toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric" })}</p>
     {media?.path && <figure style={{ margin:"28px 0" }}><img src={media.path} alt={media.alt || a.headline} style={{ width:"100%", height:"auto", maxHeight:560, objectFit:"cover" }} />{(media.caption || media.credit) && <figcaption style={{ fontSize:12, color:"#657184", marginTop:8 }}>{media.caption}{media.credit ? ` · Photo: ${media.credit}` : ""}</figcaption>}</figure>}
     <div style={{ font:"18px/1.85 Georgia,serif", whiteSpace:"pre-wrap" }}>{a.body}</div>
+    <section aria-label="Share this article" style={{ marginTop:34, padding:"20px 0", borderTop:"1px solid #dce1e7", borderBottom:"1px solid #dce1e7" }}>
+      <h2 style={{ font:"bold 17px Arial,sans-serif", margin:"0 0 12px" }}>Share this story</h2>
+      <div style={{ display:"flex", flexWrap:"wrap", gap:10 }}>
+        <a href={`https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`} target="_blank" rel="noreferrer" style={{ background:"#101f33", color:"#fff", padding:"10px 14px", borderRadius:5, textDecoration:"none", fontSize:13, fontWeight:700 }}>Facebook</a>
+        <a href={`https://twitter.com/intent/tweet?url=${shareUrl}&text=${shareTitle}`} target="_blank" rel="noreferrer" style={{ background:"#101f33", color:"#fff", padding:"10px 14px", borderRadius:5, textDecoration:"none", fontSize:13, fontWeight:700 }}>X</a>
+        <a href={`https://wa.me/?text=${shareTitle}%20${shareUrl}`} target="_blank" rel="noreferrer" style={{ background:"#101f33", color:"#fff", padding:"10px 14px", borderRadius:5, textDecoration:"none", fontSize:13, fontWeight:700 }}>WhatsApp</a>
+        <a href={`mailto:?subject=${shareTitle}&body=${shareUrl}`} style={{ background:"#101f33", color:"#fff", padding:"10px 14px", borderRadius:5, textDecoration:"none", fontSize:13, fontWeight:700 }}>Email</a>
+      </div>
+    </section>
     {Array.isArray(a.sources) && a.sources.length > 0 && <section style={{ marginTop:40, paddingTop:20, borderTop:"2px solid #101f33" }}><h2 style={{ font:"bold 22px Georgia,serif" }}>Sources</h2><ul>{a.sources.map((s:any,i:number)=><li key={i} style={{ margin:"8px 0" }}>{s.url ? <a href={s.url} target="_blank" rel="noreferrer" style={{ color:"#c92332" }}>{s.name}</a> : s.name}</li>)}</ul></section>}
+    {Array.isArray(relatedStories) && relatedStories.length > 0 && <section aria-labelledby="related-stories" style={{ marginTop:48, paddingTop:26, borderTop:"3px solid #101f33" }}>
+      <p style={{ color:"#c92332", fontSize:10, fontWeight:900, letterSpacing:".16em", margin:0 }}>KEEP READING</p>
+      <h2 id="related-stories" style={{ font:"bold 28px Georgia,serif", margin:"8px 0 20px" }}>More from {category?.name || "On Point News"}</h2>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))", gap:18 }}>
+        {relatedStories.map((story:any) => <Link key={story.slug} href={`/article/${story.slug}`} style={{ color:"#172334", textDecoration:"none", borderTop:"1px solid #dce1e7", paddingTop:12 }}>
+          {story.media?.path && <img src={story.media.path} alt="" loading="lazy" style={{ width:"100%", aspectRatio:"16/9", objectFit:"cover", marginBottom:10 }} />}
+          <h3 style={{ font:"bold 19px/1.25 Georgia,serif", margin:"0 0 7px" }}>{story.headline}</h3>
+          {story.subtitle && <p style={{ color:"#657184", fontSize:13, lineHeight:1.5, margin:0 }}>{story.subtitle}</p>}
+          <p style={{ color:"#657184", fontSize:11, marginTop:10 }}>{new Date(story.publish_at).toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric" })}</p>
+        </Link>)}
+      </div>
+    </section>}
   </main>;
 }
