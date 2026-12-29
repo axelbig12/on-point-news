@@ -121,6 +121,7 @@ def fetch_candidates():
             req = Request(feed_url, headers={"User-Agent": "Mozilla/5.0 (compatible; OnPointNewsResearchBot/1.0)"})
             with urlopen(req, timeout=25) as response:
                 feed_bytes = response.read(1_500_000)
+            content_type = response.headers.get("Content-Type", "unknown")
             root = ET.fromstring(feed_bytes)
         except HTTPError as exc:
             print(f"Bing News RSS failed for {category_name}: HTTP {exc.code}")
@@ -129,14 +130,25 @@ def fetch_candidates():
             print(f"Bing News RSS connection failed for {category_name}: {exc.reason}")
             continue
         except Exception as exc:
-            print(f"Bing News RSS failed for {category_name}: {type(exc).__name__}")
+            preview = feed_bytes[:180].decode("utf-8", errors="replace") if "feed_bytes" in locals() else ""
+            print(f"Bing News RSS failed for {category_name}: {type(exc).__name__}; response preview={clean_text(preview)[:120]}")
             continue
 
+        # Accept standard RSS item elements and Atom entry elements, including namespaced feeds.
+        feed_items = [node for node in root.iter() if node.tag.split("}")[-1].lower() in ("item", "entry")]
+        if not feed_items:
+            print(f"Bing feed diagnostic {category_name}: root={root.tag}, content-type={content_type}, bytes={len(feed_bytes)}, items=0, preview={clean_text(feed_bytes[:220].decode('utf-8', errors='replace'))[:160]}")
+        else:
+            print(f"Bing feed diagnostic {category_name}: root={root.tag}, content-type={content_type}, items={len(feed_items)}")
+
         accepted = attempted = rejected_short = rejected_fetch = 0
-        for item in root.findall(".//item"):
-            link = (item.findtext("link") or "").strip()
-            rss_title = clean_text(item.findtext("title", ""))
-            published = clean_text(item.findtext("pubDate", ""))
+        for item in feed_items:
+            fields = {node.tag.split("}")[-1].lower(): node for node in list(item)}
+            link_node = fields.get("link")
+            link = ((link_node.attrib.get("href", "") if link_node is not None else "") or (link_node.text if link_node is not None else "") or "").strip()
+            rss_title = clean_text(fields.get("title").text if fields.get("title") is not None else "")
+            published_node = fields.get("pubdate") or fields.get("published") or fields.get("updated")
+            published = clean_text(published_node.text if published_node is not None else "")
             if not link.startswith("https://") or link in seen:
                 continue
             seen.add(link)
