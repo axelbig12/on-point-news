@@ -108,77 +108,124 @@ def fetch_page(url):
         print(f"Publisher fetch error: {urlparse(url).hostname or 'unknown host'} ({type(exc).__name__})")
         return None
 
+# Direct publisher feeds; no news aggregator or paid discovery API is required.
+PUBLISHER_FEEDS = {
+    "World": [
+        ("BBC News", "https://feeds.bbci.co.uk/news/world/rss.xml"),
+        ("The Guardian", "https://www.theguardian.com/world/rss"),
+        ("NPR", "https://feeds.npr.org/1004/rss.xml"),
+    ],
+    "US": [
+        ("BBC News", "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml"),
+        ("The Guardian", "https://www.theguardian.com/us-news/rss"),
+        ("NPR", "https://feeds.npr.org/1003/rss.xml"),
+    ],
+    "Politics": [
+        ("BBC News", "https://feeds.bbci.co.uk/news/politics/rss.xml"),
+        ("The Guardian", "https://www.theguardian.com/politics/rss"),
+        ("NPR", "https://feeds.npr.org/1014/rss.xml"),
+    ],
+    "Business": [
+        ("BBC News", "https://feeds.bbci.co.uk/news/business/rss.xml"),
+        ("The Guardian", "https://www.theguardian.com/business/rss"),
+        ("NPR", "https://feeds.npr.org/1006/rss.xml"),
+    ],
+    "Technology": [
+        ("BBC News", "https://feeds.bbci.co.uk/news/technology/rss.xml"),
+        ("The Guardian", "https://www.theguardian.com/technology/rss"),
+        ("NPR", "https://feeds.npr.org/1019/rss.xml"),
+    ],
+    "Health": [
+        ("BBC News", "https://feeds.bbci.co.uk/news/health/rss.xml"),
+        ("The Guardian", "https://www.theguardian.com/society/health/rss"),
+        ("NPR", "https://feeds.npr.org/1128/rss.xml"),
+    ],
+    "Sports": [
+        ("BBC Sport", "https://feeds.bbci.co.uk/sport/rss.xml"),
+        ("The Guardian", "https://www.theguardian.com/sport/rss"),
+        ("ESPN", "https://www.espn.com/espn/rss/news"),
+    ],
+    "Entertainment": [
+        ("BBC News", "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"),
+        ("The Guardian", "https://www.theguardian.com/culture/rss"),
+        ("NPR", "https://feeds.npr.org/1008/rss.xml"),
+    ],
+    "Lifestyle": [
+        ("The Guardian", "https://www.theguardian.com/lifeandstyle/rss"),
+        ("BBC News", "https://feeds.bbci.co.uk/news/magazine/rss.xml"),
+        ("NPR", "https://feeds.npr.org/1057/rss.xml"),
+    ],
+    "Education": [
+        ("BBC News", "https://feeds.bbci.co.uk/news/education/rss.xml"),
+        ("The Guardian", "https://www.theguardian.com/education/rss"),
+        ("NPR", "https://feeds.npr.org/1001/rss.xml"),
+    ],
+}
+
+def xml_child_text(item, names):
+    for node in list(item):
+        if node.tag.split("}")[-1].lower() in names and node.text:
+            return clean_text(node.text)
+    return ""
+
 def fetch_candidates():
-    """Use Bing News RSS for free discovery, then fetch original publisher pages."""
-    candidates, seen = [], set()
-    for category_id, category_name, query in CATEGORIES:
-        params = urlencode({
-            "q": f"{query} freshness:Day",
-            "format": "rss",
-        })
-        feed_url = "https://www.bing.com/news/search?" + params
-        try:
-            req = Request(feed_url, headers={"User-Agent": "Mozilla/5.0 (compatible; OnPointNewsResearchBot/1.0)"})
-            with urlopen(req, timeout=25) as response:
-                feed_bytes = response.read(1_500_000)
-            content_type = response.headers.get("Content-Type", "unknown")
-            root = ET.fromstring(feed_bytes)
-        except HTTPError as exc:
-            print(f"Bing News RSS failed for {category_name}: HTTP {exc.code}")
-            continue
-        except URLError as exc:
-            print(f"Bing News RSS connection failed for {category_name}: {exc.reason}")
-            continue
-        except Exception as exc:
-            preview = feed_bytes[:180].decode("utf-8", errors="replace") if "feed_bytes" in locals() else ""
-            print(f"Bing News RSS failed for {category_name}: {type(exc).__name__}; response preview={clean_text(preview)[:120]}")
-            continue
+    """Discover stories from direct publisher RSS feeds and retain publisher-provided evidence."""
+    candidates, seen_urls = [], set()
+    for category_id, category_name, _query in CATEGORIES:
+        accepted, feed_errors, short_items = 0, 0, 0
+        domains_seen = set()
+        for publisher, feed_url in PUBLISHER_FEEDS.get(category_name, []):
+            try:
+                req = Request(feed_url, headers={"User-Agent": "Mozilla/5.0 (compatible; OnPointNewsResearchBot/1.0)", "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml"})
+                with urlopen(req, timeout=20) as response:
+                    feed_bytes = response.read(1_500_000)
+                    content_type = response.headers.get("Content-Type", "unknown")
+                root = ET.fromstring(feed_bytes)
+                items = [node for node in root.iter() if node.tag.split("}")[-1].lower() in ("item", "entry")]
+                print(f"Publisher feed {category_name}/{publisher}: {len(items)} item(s), {content_type}.")
+            except Exception as exc:
+                feed_errors += 1
+                print(f"Publisher feed failed {category_name}/{publisher}: {type(exc).__name__}.")
+                continue
 
-        # Accept standard RSS item elements and Atom entry elements, including namespaced feeds.
-        feed_items = [node for node in root.iter() if node.tag.split("}")[-1].lower() in ("item", "entry")]
-        if not feed_items:
-            print(f"Bing feed diagnostic {category_name}: root={root.tag}, content-type={content_type}, bytes={len(feed_bytes)}, items=0, preview={clean_text(feed_bytes[:220].decode('utf-8', errors='replace'))[:160]}")
-        else:
-            print(f"Bing feed diagnostic {category_name}: root={root.tag}, content-type={content_type}, items={len(feed_items)}")
-
-        accepted = attempted = rejected_short = rejected_fetch = 0
-        for item in feed_items:
-            fields = {node.tag.split("}")[-1].lower(): node for node in list(item)}
-            link_node = fields.get("link")
-            link = ((link_node.attrib.get("href", "") if link_node is not None else "") or (link_node.text if link_node is not None else "") or "").strip()
-            rss_title = clean_text(fields.get("title").text if fields.get("title") is not None else "")
-            published_node = fields.get("pubdate") or fields.get("published") or fields.get("updated")
-            published = clean_text(published_node.text if published_node is not None else "")
-            if not link.startswith("https://") or link in seen:
-                continue
-            seen.add(link)
-            attempted += 1
-            page = fetch_page(link)
-            time.sleep(0.25)
-            if not page:
-                rejected_fetch += 1
-                continue
-            if len(page["summary"]) < 100:
-                rejected_short += 1
-                continue
-            candidates.append({
-                "category_id": category_id,
-                "category": category_name,
-                "title": clean_text(page["title"] or rss_title)[:240],
-                "publisher": page["domain"],
-                "domain": page["domain"],
-                "url": page["url"],
-                "published_at": published,
-                "evidence_excerpt": page["summary"][:1800],
-            })
-            accepted += 1
-            if accepted >= 2:
+            for item in items[:12]:
+                link_node = next((node for node in list(item) if node.tag.split("}")[-1].lower() == "link"), None)
+                link = ((link_node.attrib.get("href", "") if link_node is not None else "") or (link_node.text if link_node is not None else "") or "").strip()
+                title = xml_child_text(item, {"title"})
+                description = xml_child_text(item, {"description", "summary", "encoded", "content"})
+                if not link.startswith("https://") or link in seen_urls:
+                    continue
+                domain = (urlparse(link).hostname or "").lower().removeprefix("www.")
+                if not domain or domain in ("feeds.npr.org", "feeds.bbci.co.uk") or domain.endswith(".google.com"):
+                    continue
+                if len(description) < 100:
+                    short_items += 1
+                    continue
+                seen_urls.add(link)
+                page = fetch_page(link)
+                time.sleep(0.2)
+                page_text = page["summary"] if page and len(page["summary"]) >= 100 else description
+                final_url = page["url"] if page else link
+                final_domain = (urlparse(final_url).hostname or domain).lower().removeprefix("www.")
+                if final_domain in domains_seen:
+                    continue
+                candidates.append({
+                    "category_id": category_id,
+                    "category": category_name,
+                    "title": clean_text((page["title"] if page else "") or title)[:240],
+                    "publisher": publisher,
+                    "domain": final_domain,
+                    "url": final_url,
+                    "published_at": xml_child_text(item, {"pubdate", "published", "updated", "date"}),
+                    "evidence_excerpt": page_text[:1800],
+                })
+                domains_seen.add(final_domain)
+                accepted += 1
+                if accepted >= 3:
+                    break
+            if accepted >= 3:
                 break
-        print(
-            f"Bing News RSS: {category_name}: {accepted} usable page(s) from "
-            f"{attempted} attempted; fetch failures={rejected_fetch}, "
-            f"short excerpts={rejected_short}."
-        )
+        print(f"Direct publisher RSS {category_name}: {accepted} usable source(s); feed errors={feed_errors}, short items={short_items}.")
     return candidates
 
 def supabase_request(path, method="GET", payload=None, prefer=None):
