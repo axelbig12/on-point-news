@@ -261,10 +261,27 @@ def call_ai(candidates):
         {"role": "system", "content": "You are a cautious newsroom editor. Return only valid JSON, with no markdown or commentary."},
         {"role": "user", "content": json.dumps(prompt, ensure_ascii=False)},
     ]}
-    result = http_json("https://openrouter.ai/api/v1/chat/completions", headers={
-        "Authorization": "Bearer " + OPENROUTER_KEY, "Content-Type": "application/json",
-        "HTTP-Referer": "https://on-point-news-7lei.vercel.app", "X-Title": "On Point News Research",
-    }, data=payload, method="POST", timeout=120)
+    try:
+        result = http_json("https://openrouter.ai/api/v1/chat/completions", headers={
+            "Authorization": "Bearer " + OPENROUTER_KEY, "Content-Type": "application/json",
+            "HTTP-Referer": "https://on-point-news-7lei.vercel.app", "X-Title": "On Point News Research",
+        }, data=payload, method="POST", timeout=120)
+    except HTTPError as exc:
+        # Report the provider's safe error message so authentication, quota, and
+        # model-access problems can be distinguished without exposing secrets.
+        raw_error = exc.read().decode("utf-8", errors="replace")
+        try:
+            parsed_error = json.loads(raw_error)
+            detail = parsed_error.get("error", {}).get("message") or parsed_error.get("message") or "No provider message returned."
+            error_code = parsed_error.get("error", {}).get("code")
+        except Exception:
+            detail, error_code = "Provider returned a non-JSON error response.", None
+        detail = str(detail).replace(OPENROUTER_KEY, "[REDACTED]")[:700]
+        print(f"OpenRouter request rejected: HTTP {exc.code}; code={error_code}; message={detail}")
+        request_id = exc.headers.get("X-Request-Id") or exc.headers.get("x-openrouter-request-id")
+        if request_id:
+            print(f"OpenRouter request ID: {request_id}")
+        raise RuntimeError(f"OpenRouter API request failed with HTTP {exc.code}. See the diagnostic message above.") from None
     text = result["choices"][0]["message"]["content"].strip()
     fence = chr(96) * 3
     text = re.sub(r"^" + re.escape(fence) + r"(?:json)?\s*|\s*" + re.escape(fence) + r"$", "", text, flags=re.I)
