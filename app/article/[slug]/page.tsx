@@ -54,7 +54,7 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
     description: a.subtitle || a.headline,
     ...(articleImage ? { image: [articleImage] } : {}),
     datePublished: a.publish_at,
-    dateModified: a.updated_at || a.publish_at,
+    dateModified: a.updated_at && new Date(a.updated_at).getTime() > new Date(a.publish_at).getTime() ? a.updated_at : a.publish_at,
     author: { "@type": "Organization", name: author?.name || "On Point News" },
     publisher: { "@type": "Organization", name: "On Point News", url: siteUrl },
     mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl },
