@@ -1,6 +1,9 @@
 name: On Point News - 12 Hour Research
 
 on:
+  push:
+    branches:
+      - debug/news-rss-fetch-diagnostics
   schedule:
     - cron: "17 6,18 * * *"
       timezone: "America/New_York"
