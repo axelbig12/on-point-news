@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { serverDb } from "@/lib/supabase/server";
+import Image from "next/image";
+import { publicDb } from "@/lib/supabase/public";
 
 export const revalidate = 60;
 
@@ -17,7 +18,7 @@ function storyDate(value: string) {
 }
 
 export default async function Home() {
-  const db = await serverDb();
+  const db = publicDb();
   const { data: stories } = await db
     .from("articles")
     .select("id,headline,subtitle,slug,publish_at,categories(name,slug),authors(name),media(path,alt,credit)")
@@ -65,7 +66,7 @@ export default async function Home() {
         <section className="lead-story" aria-label="Latest lead story" style={{ display: "grid", gridTemplateColumns: "1.35fr 1fr", gap: 34, padding: "30px 0 36px", borderBottom: "1px solid #dce1e7" }}>
           <Link href={"/article/" + lead.slug} className="lead-visual" style={{ position: "relative", display: "block", minHeight: 350, overflow: "hidden", background: "#14263c", color: "white", textDecoration: "none" }}>
             {(lead.media as any)?.path ? (
-              <img src={(lead.media as any).path} alt={(lead.media as any).alt || lead.headline} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+              <Image src={(lead.media as any).path} alt={(lead.media as any).alt || lead.headline} fill priority sizes="(max-width: 768px) 100vw, 60vw" style={{ objectFit: "cover" }} />
             ) : (
               <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at 78% 25%,#536d86 0,transparent 32%),linear-gradient(135deg,#101f33,#344b63)" }} />
             )}
@@ -109,7 +110,7 @@ export default async function Home() {
           <div className="headline-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", borderTop: "1px solid #dce1e7", borderLeft: "1px solid #dce1e7" }}>
             {moreStories.map((story: any) => (
               <article key={story.id} style={{ padding: 20, borderRight: "1px solid #dce1e7", borderBottom: "1px solid #dce1e7" }}>
-                {(story.media as any)?.path && <img src={(story.media as any).path} alt={(story.media as any).alt || story.headline} style={{ width: "100%", aspectRatio: "16/9", objectFit: "cover", marginBottom: 14 }} />}
+                {(story.media as any)?.path && <Image src={(story.media as any).path} alt={(story.media as any).alt || story.headline} width={640} height={360} sizes="(max-width: 768px) 100vw, 33vw" style={{ width: "100%", height: "auto", aspectRatio: "16/9", objectFit: "cover", marginBottom: 14 }} />}
                 <span style={{ color: "#c92332", fontSize: 9, fontWeight: 900, letterSpacing: ".14em" }}>{(story.categories as any)?.name || "NEWS"}</span>
                 <h3 style={{ font: "bold 21px/1.2 Georgia,serif", margin: "10px 0" }}><Link href={"/article/" + story.slug} style={{ color: "#172334", textDecoration: "none" }}>{story.headline}</Link></h3>
                 {story.subtitle && <p style={{ color: "#657184", fontSize: 13, lineHeight: 1.65 }}>{story.subtitle}</p>}
