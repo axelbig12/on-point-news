@@ -1,4 +1,32 @@
 import type { Metadata } from "next";
 import "./globals.css";
-export const metadata: Metadata = { title: "On Point News | The News. Straight to the Point.", description: "Independent reporting and clear context across the stories shaping our world." };
-export default function RootLayout({children}:{children:React.ReactNode}) { return <html lang="en"><body>{children}</body></html>; }
+
+const siteUrl = "https://on-point-news-7lei.vercel.app";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "On Point News | The News. Straight to the Point.",
+    template: "%s | On Point News",
+  },
+  description: "Independent reporting and clear context across the stories shaping our world.",
+  applicationName: "On Point News",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: "On Point News",
+    title: "On Point News | The News. Straight to the Point.",
+    description: "Independent reporting and clear context across the stories shaping our world.",
+    url: siteUrl,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "On Point News | The News. Straight to the Point.",
+    description: "Independent reporting and clear context across the stories shaping our world.",
+  },
+  robots: { index: true, follow: true },
+};
+
+export default function RootLayout({children}:{children:React.ReactNode}) {
+  return <html lang="en"><body>{children}</body></html>;
+}
