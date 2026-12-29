@@ -82,3 +82,20 @@ button,a,input[type="button"],input[type="submit"]{-webkit-tap-highlight-color:t
   .category-nav{gap:14px!important}
   .admin-shell{margin:28px auto!important}
 }
+
+
+/* Editorial homepage layout */
+@media(max-width:760px){
+  .home-intro{align-items:flex-start!important;flex-direction:column!important}
+  .home-date{width:100%;min-width:0!important}
+  .lead-story{grid-template-columns:1fr!important;gap:20px!important}
+  .lead-visual{min-height:260px!important}
+  .headline-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .topic-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .editorial-promise{grid-template-columns:1fr!important;gap:12px!important}
+}
+@media(max-width:480px){
+  .headline-grid{grid-template-columns:1fr!important}
+  .coverage-section>div:nth-child(2){align-items:flex-start!important;flex-direction:column!important}
+  .lead-visual{min-height:225px!important}
+}
