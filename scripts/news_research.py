@@ -118,12 +118,12 @@ PUBLISHER_FEEDS = {
     "US": [
         ("BBC News", "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml"),
         ("The Guardian", "https://www.theguardian.com/us-news/rss"),
-        ("NPR", "https://feeds.npr.org/1003/rss.xml"),
+        ("NPR", "https://feeds.npr.org/1001/rss.xml"),
     ],
     "Politics": [
         ("BBC News", "https://feeds.bbci.co.uk/news/politics/rss.xml"),
         ("The Guardian", "https://www.theguardian.com/politics/rss"),
-        ("NPR", "https://feeds.npr.org/1014/rss.xml"),
+        ("NPR", "https://feeds.npr.org/1006/rss.xml"),
     ],
     "Business": [
         ("BBC News", "https://feeds.bbci.co.uk/news/business/rss.xml"),
@@ -158,7 +158,7 @@ PUBLISHER_FEEDS = {
     "Education": [
         ("BBC News", "https://feeds.bbci.co.uk/news/education/rss.xml"),
         ("The Guardian", "https://www.theguardian.com/education/rss"),
-        ("NPR", "https://feeds.npr.org/1001/rss.xml"),
+        ("NPR", "https://feeds.npr.org/1016/rss.xml"),
     ],
 }
 
