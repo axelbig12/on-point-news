@@ -98,7 +98,14 @@ def fetch_page(url):
         if not domain or domain == "google.com" or domain.endswith(".google.com"):
             return None
         return {"url": final_url, "domain": domain, "title": clean_text(" ".join(parser.title)), "summary": clean_text(" ".join(parts))[:5000]}
-    except Exception:
+    except HTTPError as exc:
+        print(f"Publisher fetch HTTP {exc.code}: {urlparse(url).hostname or 'unknown host'}")
+        return None
+    except URLError as exc:
+        print(f"Publisher fetch connection error: {urlparse(url).hostname or 'unknown host'} ({exc.reason})")
+        return None
+    except Exception as exc:
+        print(f"Publisher fetch error: {urlparse(url).hostname or 'unknown host'} ({type(exc).__name__})")
         return None
 
 def fetch_candidates():
@@ -128,6 +135,10 @@ def fetch_candidates():
             continue
 
         accepted = 0
+        attempted = 0
+        rejected_short = 0
+        rejected_redirect = 0
+        rejected_fetch = 0
         for item in root.findall(".//item"):
             link = (item.findtext("link") or "").strip()
             rss_title = clean_text(item.findtext("title", ""))
@@ -135,9 +146,17 @@ def fetch_candidates():
             if not link.startswith("https://") or link in seen:
                 continue
             seen.add(link)
+            attempted += 1
             page = fetch_page(link)
             time.sleep(0.25)
-            if not page or len(page["summary"]) < 100 or not page["domain"]:
+            if not page:
+                rejected_fetch += 1
+                continue
+            if not page["domain"]:
+                rejected_redirect += 1
+                continue
+            if len(page["summary"]) < 100:
+                rejected_short += 1
                 continue
             candidates.append({
                 "category_id": category_id,
@@ -152,7 +171,11 @@ def fetch_candidates():
             accepted += 1
             if accepted >= 2:
                 break
-        print(f"Google News RSS: {category_name} produced {accepted} usable publisher page(s).")
+        print(
+            f"Google News RSS: {category_name}: {accepted} usable page(s) from "
+            f"{attempted} attempted; fetch failures={rejected_fetch}, "
+            f"short excerpts={rejected_short}, rejected redirects={rejected_redirect}."
+        )
     return candidates
 
 def supabase_request(path, method="GET", payload=None, prefer=None):
