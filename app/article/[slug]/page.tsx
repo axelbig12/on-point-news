@@ -39,14 +39,31 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
   const { slug } = await params;
   const db = await serverDb();
   const { data: a } = await db.from("articles")
-    .select("id,headline,subtitle,body,publish_at,categories(name),authors(name),sources(name,url),media(path,alt,caption,credit)")
+    .select("id,headline,subtitle,body,publish_at,updated_at,slug,categories(name),authors(name),sources(name,url),media(path,alt,caption,credit)")
     .eq("slug", slug).eq("status", "published").lte("publish_at", new Date().toISOString()).maybeSingle();
   if (!a) notFound();
   const media = a.media as any;
   const category = a.categories as any;
   const author = a.authors as any;
+  const articleUrl = `${siteUrl}/article/${a.slug}`;
+  const articleImage = media?.path ? (media.path.startsWith("http") ? media.path : new URL(media.path, siteUrl).toString()) : undefined;
+  const articleStructuredData = {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    headline: a.headline,
+    description: a.subtitle || a.headline,
+    ...(articleImage ? { image: [articleImage] } : {}),
+    datePublished: a.publish_at,
+    dateModified: a.updated_at || a.publish_at,
+    author: { "@type": "Organization", name: author?.name || "On Point News" },
+    publisher: { "@type": "Organization", name: "On Point News", url: siteUrl },
+    mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl },
+    ...(category?.name ? { articleSection: category.name } : {}),
+    wordCount: a.body.trim().split(/\\s+/).filter(Boolean).length,
+    articleBody: a.body,
+  };
   return <main className="article-shell" style={{ maxWidth:820, margin:"48px auto", padding:24, fontFamily:"Arial,sans-serif", color:"#172334" }}>
-    <ArticleViewTracker articleId={a.id} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleStructuredData).replace(/</g, "\\\\u003c") }} />\n    <ArticleViewTracker articleId={a.id} />
     <Link href="/" style={{ color:"#c92332", fontWeight:800, textDecoration:"none" }}>← ON POINT NEWS</Link>
     <p style={{ marginTop:36, fontSize:11, fontWeight:900, letterSpacing:".15em", color:"#c92332" }}>{category?.name || "NEWS"}</p>
     <h1 style={{ font:"bold clamp(36px,6vw,54px)/1.08 Georgia,serif", letterSpacing:"-.03em" }}>{a.headline}</h1>
