@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   description: "Independent reporting and clear context across the stories shaping our world.",
   applicationName: "On Point News",
   alternates: { canonical: "/" },
+  verification: {
+    google: "Wn6owf2dTRic_5VnGf9fxrnVqoCm0MMc3f82yZWUU5I",
+  },
   openGraph: {
     type: "website",
     siteName: "On Point News",
