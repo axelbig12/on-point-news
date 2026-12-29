@@ -59,11 +59,12 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
     publisher: { "@type": "Organization", name: "On Point News", url: siteUrl },
     mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl },
     ...(category?.name ? { articleSection: category.name } : {}),
-    wordCount: a.body.trim().split(/\\s+/).filter(Boolean).length,
+    wordCount: a.body.trim().split(/\s+/).filter(Boolean).length,
     articleBody: a.body,
   };
   return <main className="article-shell" style={{ maxWidth:820, margin:"48px auto", padding:24, fontFamily:"Arial,sans-serif", color:"#172334" }}>
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleStructuredData).replace(/</g, "\\\\u003c") }} />\n    <ArticleViewTracker articleId={a.id} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleStructuredData).replace(/</g, "\\u003c") }} />
+    <ArticleViewTracker articleId={a.id} />
     <Link href="/" style={{ color:"#c92332", fontWeight:800, textDecoration:"none" }}>← ON POINT NEWS</Link>
     <p style={{ marginTop:36, fontSize:11, fontWeight:900, letterSpacing:".15em", color:"#c92332" }}>{category?.name || "NEWS"}</p>
     <h1 style={{ font:"bold clamp(36px,6vw,54px)/1.08 Georgia,serif", letterSpacing:"-.03em" }}>{a.headline}</h1>
