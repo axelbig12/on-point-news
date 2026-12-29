@@ -1,14 +1,17 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { serverDb } from "@/lib/supabase/server";
+import { publicDb } from "@/lib/supabase/public";
 import ArticleViewTracker from "@/components/article-view-tracker";
 
 const siteUrl = "https://on-point-news-7lei.vercel.app";
 
+export const revalidate = 120;
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const db = await serverDb();
+  const db = publicDb();
   const { data: story } = await db.from("articles")
     .select("headline,subtitle,slug,media(path)")
     .eq("slug", slug).eq("status", "published").lte("publish_at", new Date().toISOString()).maybeSingle();
@@ -87,7 +90,7 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
     <h1 style={{ font:"bold clamp(36px,6vw,54px)/1.08 Georgia,serif", letterSpacing:"-.03em" }}>{a.headline}</h1>
     {a.subtitle && <p style={{ fontSize:21, lineHeight:1.5, color:"#657184" }}>{a.subtitle}</p>}
     <p style={{ fontSize:12, color:"#657184", borderBottom:"1px solid #dce1e7", paddingBottom:18 }}>{author?.name || "On Point News"} · {new Date(a.publish_at).toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric" })}</p>
-    {media?.path && <figure style={{ margin:"28px 0" }}><img src={media.path} alt={media.alt || a.headline} style={{ width:"100%", height:"auto", maxHeight:560, objectFit:"cover" }} />{(media.caption || media.credit) && <figcaption style={{ fontSize:12, color:"#657184", marginTop:8 }}>{media.caption}{media.credit ? ` · Photo: ${media.credit}` : ""}</figcaption>}</figure>}
+    {media?.path && <figure style={{ margin:"28px 0" }}><Image src={media.path} alt={media.alt || a.headline} width={1200} height={800} priority sizes="(max-width: 820px) 100vw, 820px" style={{ width:"100%", height:"auto", maxHeight:560, objectFit:"cover" }} />{(media.caption || media.credit) && <figcaption style={{ fontSize:12, color:"#657184", marginTop:8 }}>{media.caption}{media.credit ? ` · Photo: ${media.credit}` : ""}</figcaption>}</figure>}
     <div style={{ font:"18px/1.85 Georgia,serif", whiteSpace:"pre-wrap" }}>{a.body}</div>
     <section aria-label="Share this article" style={{ marginTop:34, padding:"20px 0", borderTop:"1px solid #dce1e7", borderBottom:"1px solid #dce1e7" }}>
       <h2 style={{ font:"bold 17px Arial,sans-serif", margin:"0 0 12px" }}>Share this story</h2>
@@ -104,7 +107,7 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
       <h2 id="related-stories" style={{ font:"bold 28px Georgia,serif", margin:"8px 0 20px" }}>More from {category?.name || "On Point News"}</h2>
       <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))", gap:18 }}>
         {relatedStories.map((story:any) => <Link key={story.slug} href={`/article/${story.slug}`} style={{ color:"#172334", textDecoration:"none", borderTop:"1px solid #dce1e7", paddingTop:12 }}>
-          {story.media?.path && <img src={story.media.path} alt="" loading="lazy" style={{ width:"100%", aspectRatio:"16/9", objectFit:"cover", marginBottom:10 }} />}
+          {story.media?.path && <Image src={story.media.path} alt="" width={600} height={338} sizes="(max-width: 700px) 100vw, 33vw" style={{ width:"100%", height:"auto", aspectRatio:"16/9", objectFit:"cover", marginBottom:10 }} />}
           <h3 style={{ font:"bold 19px/1.25 Georgia,serif", margin:"0 0 7px" }}>{story.headline}</h3>
           {story.subtitle && <p style={{ color:"#657184", fontSize:13, lineHeight:1.5, margin:0 }}>{story.subtitle}</p>}
           <p style={{ color:"#657184", fontSize:11, marginTop:10 }}>{new Date(story.publish_at).toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric" })}</p>
