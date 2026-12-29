@@ -282,7 +282,22 @@ def call_ai(candidates):
         if request_id:
             print(f"OpenRouter request ID: {request_id}")
         raise RuntimeError(f"OpenRouter API request failed with HTTP {exc.code}. See the diagnostic message above.") from None
-    text = result["choices"][0]["message"]["content"].strip()
+    choices = result.get("choices") or []
+    if not choices:
+        raise ValueError("OpenRouter returned no choices.")
+    message = choices[0].get("message") or {}
+    content = message.get("content")
+    if isinstance(content, list):
+        content = "".join(
+            part.get("text", "") for part in content
+            if isinstance(part, dict) and isinstance(part.get("text"), str)
+        )
+    if not isinstance(content, str) or not content.strip():
+        finish_reason = choices[0].get("finish_reason")
+        refusal = message.get("refusal")
+        print(f"OpenRouter returned empty/non-text content; finish_reason={finish_reason}; refusal={str(refusal)[:300] if refusal else 'none'}.")
+        raise ValueError("OpenRouter returned no usable text content.")
+    text = content.strip()
     fence = chr(96) * 3
     text = re.sub(r"^" + re.escape(fence) + r"(?:json)?\s*|\s*" + re.escape(fence) + r"$", "", text, flags=re.I)
     start, end = text.find("{"), text.rfind("}")
