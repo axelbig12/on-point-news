@@ -175,3 +175,46 @@ button,a,input[type="button"],input[type="submit"]{-webkit-tap-highlight-color:t
  .newsroom-actions a{flex:1;justify-content:center}
 }
 @media(max-width:420px){.analytics-kpi{padding:13px}.analytics-kpi strong{font-size:27px}.analytics-kpi small{font-size:10px}}
+
+
+/* Visual direction: compact, classic newspaper masthead inspired by the approved reference.
+   These are presentation-only overrides; routes, queries, article data and workflows stay unchanged. */
+.site-masthead{
+  text-align:left!important;
+  padding:18px 0 14px!important;
+}
+.site-masthead>a{
+  font-size:36px!important;
+  letter-spacing:-.055em!important;
+}
+.site-masthead p{display:none}
+.category-nav{
+  justify-content:flex-start!important;
+  gap:22px!important;
+  padding:12px 0!important;
+  border-top:3px solid #101f33!important;
+  border-bottom:1px solid #dce1e7!important;
+}
+.category-nav a{font-size:11px!important}
+.home-intro{display:none!important}
+.lead-story{
+  grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr)!important;
+  gap:28px!important;
+  padding:22px 0 28px!important;
+}
+.lead-visual{min-height:390px!important}
+.lead-copy h2{font-size:clamp(28px,3vw,40px)!important}
+.latest-section{padding-top:24px!important}
+.latest-section>div:first-child{
+  border-top:3px solid #101f33!important;
+  padding:12px 0!important;
+}
+.headline-grid article{padding:17px!important}
+.coverage-section{padding-top:25px!important}
+@media(max-width:760px){
+  .site-masthead{padding:15px 0 12px!important}
+  .site-masthead>a{font-size:31px!important}
+  .category-nav{gap:18px!important}
+  .lead-story{grid-template-columns:1fr!important;gap:17px!important}
+  .lead-visual{min-height:245px!important}
+}
