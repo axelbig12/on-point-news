@@ -117,10 +117,10 @@ def fetch_candidates():
                 "category_id": category_id, "category": category_name,
                 "title": clean_text(page["title"] or item.get("title", ""))[:240],
                 "publisher": page["domain"], "domain": page["domain"], "url": page["url"],
-                "published_at": item.get("seendate", ""), "evidence_excerpt": page["summary"][:2600],
+                "published_at": item.get("seendate", ""), "evidence_excerpt": page["summary"][:1800],
             })
             accepted += 1
-            if accepted >= 4: break
+            if accepted >= 2: break
     return candidates
 
 def supabase_request(path, method="GET", payload=None, prefer=None):
@@ -152,7 +152,7 @@ def call_ai(candidates):
         }]},
         "candidates": candidates,
     }
-    payload = {"model": "openrouter/free", "temperature": 0.15, "max_tokens": 7000, "messages": [
+    payload = {"model": "openrouter/free", "temperature": 0.15, "max_tokens": 5500, "messages": [
         {"role": "system", "content": "You are a cautious newsroom editor. Return only valid JSON, with no markdown or commentary."},
         {"role": "user", "content": json.dumps(prompt, ensure_ascii=False)},
     ]}
