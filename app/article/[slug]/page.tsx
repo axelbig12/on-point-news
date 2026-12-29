@@ -1,7 +1,39 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { serverDb } from "@/lib/supabase/server";
 import ArticleViewTracker from "@/components/article-view-tracker";
+
+const siteUrl = "https://on-point-news-7lei.vercel.app";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const db = await serverDb();
+  const { data: story } = await db.from("articles")
+    .select("headline,subtitle,slug,media(path)")
+    .eq("slug", slug).eq("status", "published").lte("publish_at", new Date().toISOString()).maybeSingle();
+  if (!story) return { title: "Story not found", robots: { index: false, follow: false } };
+  const description = story.subtitle || story.headline;
+  const image = (story.media as any)?.path;
+  return {
+    title: story.headline,
+    description,
+    alternates: { canonical: `/article/${story.slug}` },
+    openGraph: {
+      type: "article",
+      url: `${siteUrl}/article/${story.slug}`,
+      title: story.headline,
+      description,
+      ...(image ? { images: [{ url: image, alt: story.headline }] } : {}),
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title: story.headline,
+      description,
+      ...(image ? { images: [image] } : {}),
+    },
+  };
+}
 
 export default async function Article({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
