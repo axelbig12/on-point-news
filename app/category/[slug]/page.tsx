@@ -1,8 +1,23 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { serverDb } from "@/lib/supabase/server";
 
-export const revalidate = 60;
+const siteUrl = "https://on-point-news-7lei.vercel.app";
+
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata> {
+  const {slug}=await params;
+  const db=await serverDb();
+  const {data:category}=await db.from("categories").select("name,slug").eq("slug",slug).maybeSingle();
+  if(!category) return {title:"Category not found",robots:{index:false,follow:false}};
+  const description=`Latest editor-approved ${category.name} news, reporting and analysis from On Point News.`;
+  return {
+    title: `${category.name} News`,
+    description,
+    alternates:{canonical:`/category/${category.slug}`},
+    openGraph:{type:"website",url:`${siteUrl}/category/${category.slug}`,title:`${category.name} News | On Point News`,description},
+  };
+}
 
 export default async function CategoryPage({params}:{params:Promise<{slug:string}>}) {
   const {slug}=await params;
