@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - debug/news-rss-fetch-diagnostics
+      - fix/direct-publisher-rss
   schedule:
     - cron: "17 6,18 * * *"
       timezone: "America/New_York"
