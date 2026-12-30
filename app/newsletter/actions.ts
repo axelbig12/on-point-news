@@ -16,9 +16,11 @@ export async function subscribeToNewsletter(_previous: NewsletterSignupState, fo
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { status: "error", message: "Enter a valid email address." };
   if (!["daily", "weekly"].includes(frequency) || !["en", "es", "pt"].includes(language)) return { status: "error", message: "Please choose a valid newsletter option." };
 
-  const db = publicDb();
-  const { error } = await db.rpc("subscribe_newsletter", { p_email: email, p_frequency: frequency, p_language: language });
-  if (error) {
+  try {
+    const db = publicDb();
+    const { data, error } = await db.rpc("subscribe_newsletter", { p_email: email, p_frequency: frequency, p_language: language });
+    if (error || data !== true) return { status: "error", message: "We couldn't save your signup right now. Please try again later." };
+  } catch {
     return { status: "error", message: "We couldn't save your signup right now. Please try again later." };
   }
   return { status: "success", message: "Thanks! Your signup is saved. Newsletter emails are not being sent yet." };
