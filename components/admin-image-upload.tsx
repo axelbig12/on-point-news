@@ -2,10 +2,11 @@
 
 import { useRef, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
+import { attachArticleImage } from "@/app/admin/actions";
 
 type ExistingImage = { path?: string; alt?: string | null; caption?: string | null; credit?: string | null } | null;
 
-export default function AdminImageUpload({ initialImageId = null, initialImage = null }: { initialImageId?: string | null; initialImage?: ExistingImage }) {
+export default function AdminImageUpload({ initialImageId = null, initialImage = null, articleId = null }: { initialImageId?: string | null; initialImage?: ExistingImage; articleId?: string | null }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [imageId, setImageId] = useState<string | null>(initialImageId);
   const [preview, setPreview] = useState<string | null>(initialImage?.path || null);
@@ -50,9 +51,11 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
         .select("id")
         .single();
       if (mediaError) throw mediaError;
+      stage = "Attaching image to article";
+      if (articleId) await attachArticleImage(articleId, media.id);
       setImageId(media.id);
       setPreview(publicData.publicUrl);
-      setMessage("Image uploaded and attached to this draft.");
+      setMessage(articleId ? "Image uploaded and attached to this article." : "Image uploaded. Save the draft to attach it.");
     } catch (error) {
       const detail = error && typeof error === "object" && "message" in error ? String((error as { message: unknown }).message) : error instanceof Error ? error.message : String(error);
       setMessage(`${stage} failed: ${detail || "Unknown error. Please try again."}`);
