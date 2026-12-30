@@ -11,6 +11,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{e
     <form action={signIn} style={{display:"grid",gap:12}}>
       <label>Email<input required name="email" type="email" autoComplete="email" style={field}/></label>
       <label>Password<input required name="password" type="password" autoComplete="current-password" style={field}/></label>
+      <label style={{display:"flex",alignItems:"center",gap:9,color:"#344256",fontSize:14}}><input type="checkbox" name="rememberMe" style={{width:16,height:16}}/> Remember me on this device (30 days)</label>
       <button style={button}>Sign in</button>
     </form>
   </main>;
