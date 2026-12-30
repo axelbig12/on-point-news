@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { publicDb } from "@/lib/supabase/public";
+import NewsletterSignup from "@/components/newsletter-signup";
 
 export const revalidate = 60;
 
@@ -211,6 +212,15 @@ export default async function Home() {
             <li>Sources and corrections handled transparently</li>
             <li>No article published without owner approval</li>
           </ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="newsletter-heading" style={{ margin: "12px 0 32px", padding: "28px", background: "#101f33", color: "#fff", borderTop: "4px solid #c92332" }}>
+        <div style={{ maxWidth: 720 }}>
+          <span style={{ color: "#f28a93", fontSize: 10, fontWeight: 900, letterSpacing: ".16em" }}>THE ON POINT BRIEFING</span>
+          <h2 id="newsletter-heading" style={{ font: "bold clamp(27px,4vw,36px) Georgia,serif", margin: "9px 0" }}>The stories that matter, in your inbox.</h2>
+          <p style={{ color: "#d2dce8", lineHeight: 1.7, margin: "0 0 18px" }}>Sign up for a concise daily briefing or a weekly digest. Choose your language and stay informed without the noise.</p>
+          <NewsletterSignup />
         </div>
       </section>
 
