@@ -2,7 +2,7 @@ name: Website quality checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "roadmap/**"]
   push:
     branches: [main]
 
@@ -21,5 +21,9 @@ jobs:
           node-version: "22"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Report dependency advisories
+        run: |
+          npm audit --json > audit-report.json || true
+          node -e "const r=require('./audit-report.json'); for (const [name,item] of Object.entries(r.vulnerabilities||{})) console.log(item.severity+': '+name+' ('+item.range+')'); console.log('Total: '+(r.metadata?.vulnerabilities?.total??0));"
       - name: Check TypeScript
         run: npm run typecheck
