@@ -17,7 +17,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     .eq("slug", slug).eq("status", "published").lte("publish_at", new Date().toISOString()).maybeSingle();
   if (!story) return { title: "Story not found", robots: { index: false, follow: false } };
   const description = story.subtitle || story.headline;
-  const image = (story.media as any)?.path;
+  const imagePath = (story.media as any)?.path;
+  const imageUrl = imagePath
+    ? (imagePath.startsWith("http") ? imagePath : new URL(imagePath, siteUrl).toString())
+    : `${siteUrl}/opengraph-image`;
   return {
     title: story.headline,
     description,
@@ -27,13 +30,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       url: `${siteUrl}/article/${story.slug}`,
       title: story.headline,
       description,
-      ...(image ? { images: [{ url: image, alt: story.headline }] } : {}),
+      images: [{ url: imageUrl, alt: story.headline }],
     },
     twitter: {
-      card: image ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title: story.headline,
       description,
-      ...(image ? { images: [image] } : {}),
+      images: [imageUrl],
     },
   };
 }
@@ -49,7 +52,7 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
   const category = a.categories as any;
   const author = a.authors as any;
   const articleUrl = `${siteUrl}/article/${a.slug}`;
-  const readingMinutes = Math.max(1, Math.ceil(a.body.trim().split(/\s+/).filter(Boolean).length / 220));
+  const readingMinutes = Math.max(1, Math.ceil(a.body.trim().split(/\\s+/).filter(Boolean).length / 220));
   const { data: relatedStories } = a.category_id
     ? await db.from("articles")
         .select("headline,slug,subtitle,publish_at,media(path,alt,credit)")
@@ -75,7 +78,7 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
     publisher: { "@type": "Organization", name: "On Point News", url: siteUrl },
     mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl },
     ...(category?.name ? { articleSection: category.name } : {}),
-    wordCount: a.body.trim().split(/\s+/).filter(Boolean).length,
+    wordCount: a.body.trim().split(/\\s+/).filter(Boolean).length,
     articleBody: a.body,
   };
   return <main className="article-shell" style={{ maxWidth:820, margin:"48px auto", padding:24, fontFamily:"Arial,sans-serif", color:"#172334" }}>
