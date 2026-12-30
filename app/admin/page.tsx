@@ -7,7 +7,7 @@ const statuses = [
   ["approved", "Approved"], ["scheduled", "Scheduled"], ["published", "Published"],
 ];
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ published?: string; status?: string }> }) {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ published?: string; deleted?: string; error?: string; status?: string }> }) {
   const params = await searchParams;
   const activeStatus = statuses.some(([key]) => key === params.status) ? (params.status || "all") : "all";
   const { db, user } = await requireAdmin();
@@ -46,7 +46,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <form action={signOut}><button style={{ padding: "11px 15px", background: "#101f33", color: "white", border: 0, borderRadius: 4, fontWeight: 800 }}>Sign out</button></form>
       </header>
 
-      {params.published && <p role="status" style={{ background: "#e9f7ee", borderLeft: "4px solid #16834a", padding: 13, color: "#185b37" }}>Article published successfully.</p>}
+      {params.published && <p role="status" style={{ background: "#e9f7ee", borderLeft: "4px solid #16834a", padding: 13, color: "#185b37" }}>Article published successfully.</p>}{params.deleted && <p role="status" style={{ background: "#e9f7ee", borderLeft: "4px solid #16834a", padding: 13, color: "#185b37" }}>Published article deleted.</p>}{params.error && <p role="alert" style={{ background: "#fff1f2", borderLeft: "4px solid #c92332", padding: 13, color: "#8f1d2c" }}>{params.error}</p>}
 
       <section style={{ marginTop: 25 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap", marginBottom: 15 }}>
