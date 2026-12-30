@@ -19,6 +19,7 @@ export async function generateMetadata({params}:{params:Promise<{slug:string}>})
     description,
     alternates:{canonical:`/category/${category.slug}`},
     openGraph:{type:"website",url:`${siteUrl}/category/${category.slug}`,title:`${category.name} News | On Point News`,description},
+    twitter:{card:"summary",title:`${category.name} News | On Point News`,description},
   };
 }
 
