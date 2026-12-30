@@ -28,7 +28,7 @@ export default async function CategoryPage({params}:{params:Promise<{slug:string
   const {data:category}=await db.from("categories").select("id,name,slug").eq("slug",slug).maybeSingle();
   if(!category) notFound();
   const {data:stories,error}=await db.from("articles")
-    .select("id,headline,subtitle,slug,publish_at,authors(name),media(path,alt)")
+    .select("id,headline,subtitle,slug,publish_at,authors(name),media(path,alt,credit)")
     .eq("category_id",category.id)
     .eq("status","published")
     .lte("publish_at",new Date().toISOString())
@@ -49,7 +49,8 @@ export default async function CategoryPage({params}:{params:Promise<{slug:string
       </div>
       {stories?.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",borderLeft:"1px solid #dce1e7",borderTop:"1px solid #dce1e7",marginTop:18}}>
         {stories.map((story:any)=><article key={story.id} style={{padding:22,borderRight:"1px solid #dce1e7",borderBottom:"1px solid #dce1e7"}}>
-          {story.media?.path&&<Image src={story.media.path} alt={story.media.alt||story.headline} width={640} height={360} sizes="(max-width: 768px) 100vw, 33vw" style={{width:"100%",height:170,objectFit:"cover",marginBottom:14}}/>}
+          {story.media?.path&&<Image src={story.media.path} alt={story.media.alt||story.headline} width={640} height={360} sizes="(max-width: 768px) 100vw, 33vw" style={{width:"100%",height:"auto",aspectRatio:"16/9",objectFit:"cover",marginBottom:8}}/>}
+          {story.media?.credit&&<p style={{fontSize:10,color:"#7a8491",margin:"0 0 10px"}}>Photo: {story.media.credit}</p>}
           <h3 style={{font:"bold 23px/1.2 Georgia,serif",margin:"8px 0 12px"}}><Link href={"/article/"+story.slug} style={{color:"#172334",textDecoration:"none"}}>{story.headline}</Link></h3>
           {story.subtitle&&<p style={{fontSize:14,color:"#657184",lineHeight:1.6}}>{story.subtitle}</p>}
           <p style={{fontSize:11,color:"#657184"}}>{story.authors?.name||"On Point News"} · {new Date(story.publish_at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}</p>
