@@ -2,11 +2,12 @@
 
 import { useRef, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
-import { attachArticleImage } from "@/app/admin/actions";
+import { attachArticleImage, attachExistingArticleImage } from "@/app/admin/actions";
 
 type ExistingImage = { path?: string; alt?: string | null; caption?: string | null; credit?: string | null } | null;
+type AvailableImage = { id: string; path: string; alt?: string | null; caption?: string | null; credit?: string | null; created_at?: string };
 
-export default function AdminImageUpload({ initialImageId = null, initialImage = null, articleId = null }: { initialImageId?: string | null; initialImage?: ExistingImage; articleId?: string | null }) {
+export default function AdminImageUpload({ initialImageId = null, initialImage = null, articleId = null, availableMedia = [] }: { initialImageId?: string | null; initialImage?: ExistingImage; articleId?: string | null; availableMedia?: AvailableImage[] }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [imageId, setImageId] = useState<string | null>(initialImageId);
   const [preview, setPreview] = useState<string | null>(initialImage?.path || null);
@@ -16,6 +17,26 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
   const [license, setLicense] = useState("Not specified");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+
+  async function useExisting(mediaId: string) {
+    if (!articleId) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const media = await attachExistingArticleImage(articleId, mediaId);
+      setImageId(media.id);
+      setPreview(media.path);
+      setAlt(media.alt || "");
+      setCaption(media.caption || "");
+      setCredit(media.credit || "");
+      setMessage("Existing image attached to this article.");
+    } catch (error) {
+      const detail = error && typeof error === "object" && "message" in error ? String((error as { message: unknown }).message) : error instanceof Error ? error.message : String(error);
+      setMessage("Could not attach image: " + detail);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function upload(file?: File) {
     if (!file) return;
@@ -67,6 +88,21 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
   return (
     <section style={{ border: "1px solid #dce1e7", borderRadius: 6, padding: 16, display: "grid", gap: 12 }}>
       <input type="hidden" name="image_id" value={imageId || ""} />
+      {articleId && availableMedia.length > 0 && (
+        <div style={{ display: "grid", gap: 10 }}>
+          <strong style={{ color: "#101f33" }}>Previously uploaded images not attached to an article</strong>
+          <p style={{ margin: 0, color: "#657184", fontSize: 13 }}>Choose the matching photo below to reconnect an earlier upload. Preview each image before selecting it.</p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 10 }}>
+            {availableMedia.map((media) => (
+              <div key={media.id} style={{ border: "1px solid #dce1e7", borderRadius: 5, padding: 8, display: "grid", gap: 7 }}>
+                <img src={media.path} alt={media.alt || "Previously uploaded image"} style={{ width: "100%", height: 105, objectFit: "cover", borderRadius: 3 }} />
+                <span style={{ color: "#657184", fontSize: 11 }}>{media.created_at ? new Date(media.created_at).toLocaleString() : "Earlier upload"}</span>
+                <button type="button" disabled={busy} onClick={() => useExisting(media.id)} style={{ padding: "8px 9px", background: "#e9edf2", color: "#101f33", border: 0, borderRadius: 4, fontWeight: 700, cursor: busy ? "wait" : "pointer" }}>Use this image</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <div>
         <strong style={{ color: "#101f33" }}>Featured image</strong>
         <p style={{ margin: "5px 0 0", color: "#657184", fontSize: 13 }}>JPG, PNG, or WebP · maximum 4 MB.</p>
