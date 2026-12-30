@@ -16,11 +16,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     .select("headline,subtitle,slug,seo_title,seo_description,media(path)")
     .eq("slug", slug).eq("status", "published").lte("publish_at", new Date().toISOString()).maybeSingle();
   if (!story) return { title: "Story not found", robots: { index: false, follow: false } };
-  const title = story.seo_title || story.headline;
+  const title = story.seo_title || `${story.headline} | On Point News`;
   const description = story.seo_description || story.subtitle || story.headline;
   const image = (story.media as any)?.path;
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: `/article/${story.slug}` },
     openGraph: {
