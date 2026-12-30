@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { serverDb } from "@/lib/supabase/server";
 
 export async function signIn(form: FormData) {
-  const db = await serverDb();
+  const rememberMe = form.get("rememberMe") === "on";
+  const db = await serverDb(rememberMe);
   const email = String(form.get("email") || "").trim();
   const password = String(form.get("password") || "");
   const { error } = await db.auth.signInWithPassword({ email, password });
