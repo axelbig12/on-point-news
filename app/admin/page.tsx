@@ -7,7 +7,7 @@ const statuses = [
   ["approved", "Approved"], ["scheduled", "Scheduled"], ["published", "Published"],
 ];
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ published?: string; status?: string }> }) {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ published?: string; deleted?: string; error?: string; status?: string }> }) {
   const params = await searchParams;
   const activeStatus = statuses.some(([key]) => key === params.status) ? (params.status || "all") : "all";
   const { db, user } = await requireAdmin();
@@ -46,12 +46,12 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <form action={signOut}><button style={{ padding: "11px 15px", background: "#101f33", color: "white", border: 0, borderRadius: 4, fontWeight: 800 }}>Sign out</button></form>
       </header>
 
-      {params.published && <p role="status" style={{ background: "#e9f7ee", borderLeft: "4px solid #16834a", padding: 13, color: "#185b37" }}>Article published successfully.</p>}
+      {params.published && <p role="status" style={{ background: "#e9f7ee", borderLeft: "4px solid #16834a", padding: 13, color: "#185b37" }}>Article published successfully.</p>}{params.deleted && <p role="status" style={{ background: "#e9f7ee", borderLeft: "4px solid #16834a", padding: 13, color: "#185b37" }}>Published article deleted.</p>}{params.error && <p role="alert" style={{ background: "#fff1f2", borderLeft: "4px solid #c92332", padding: 13, color: "#8f1d2c" }}>{params.error}</p>}
 
       <section style={{ marginTop: 25 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap", marginBottom: 15 }}>
           <div><span style={{ color: "#c92332", fontSize: 10, fontWeight: 900, letterSpacing: ".16em" }}>NEWSROOM SNAPSHOT</span><h2 style={{ font: "bold 27px Georgia,serif", margin: "6px 0 0" }}>Your editorial desk</h2></div>
-          <div className="newsroom-actions"><Link href="/admin/analytics" className="analytics-button">↗ News analytics</Link><Link href="/admin/new" style={{ display: "inline-flex", alignItems: "center", background: "#c92332", color: "white", padding: "12px 17px", textDecoration: "none", fontWeight: 900, borderRadius: 4 }}>+ Create a story</Link></div>
+          <div className="newsroom-actions"><Link href="/admin/categories" className="analytics-button">Manage categories</Link><Link href="/admin/analytics" className="analytics-button">↗ News analytics</Link><Link href="/admin/new" style={{ display: "inline-flex", alignItems: "center", background: "#c92332", color: "white", padding: "12px 17px", textDecoration: "none", fontWeight: 900, borderRadius: 4 }}>+ Create a story</Link></div>
         </div>
         <div className="newsroom-metrics" style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 12 }}>
           {metrics.map((metric) => (

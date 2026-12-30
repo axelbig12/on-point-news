@@ -4,7 +4,7 @@ import { publicDb } from "@/lib/supabase/public";
 
 export const revalidate = 60;
 
-const categories = [
+const defaultCategories = [
   ["World", "world"], ["U.S.", "us"], ["Politics", "politics"],
   ["Business", "business"], ["Technology", "technology"], ["Health", "health"],
   ["Sports", "sports"], ["Entertainment", "entertainment"], ["Lifestyle", "lifestyle"],
@@ -19,13 +19,18 @@ function storyDate(value: string) {
 
 export default async function Home() {
   const db = publicDb();
-  const { data: stories } = await db
-    .from("articles")
-    .select("id,headline,subtitle,slug,publish_at,categories(name,slug),authors(name),media(path,alt,credit)")
-    .eq("status", "published")
-    .lte("publish_at", new Date().toISOString())
-    .order("publish_at", { ascending: false })
-    .limit(10);
+  const [{ data: stories }, { data: categoryRows }] = await Promise.all([
+    db.from("articles")
+      .select("id,headline,subtitle,slug,publish_at,categories(name,slug),authors(name),media(path,alt,credit)")
+      .eq("status", "published")
+      .lte("publish_at", new Date().toISOString())
+      .order("publish_at", { ascending: false })
+      .limit(10),
+    db.from("categories").select("name,slug").order("position"),
+  ]);
+  const categories = categoryRows?.length
+    ? categoryRows.map((category) => [category.name, category.slug] as [string, string])
+    : defaultCategories;
 
   const lead = stories?.[0];
   const moreStories = stories?.slice(1) ?? [];
@@ -38,8 +43,9 @@ export default async function Home() {
       </div>
 
       <header className="site-masthead" style={{ textAlign: "center", padding: "27px 0 23px" }}>
-        <Link href="/" style={{ font: "900 48px Georgia,serif", letterSpacing: "-.06em", color: "#101f33", textDecoration: "none" }}>
-          ON POINT <b style={{ color: "#c92332" }}>NEWS</b>
+        <Link href="/" className="brand-lockup" aria-label="On Point News home" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 12, font: "900 48px Georgia,serif", letterSpacing: "-.06em", color: "#101f33", textDecoration: "none" }}>
+          <Image src="/icon.svg" alt="" width={48} height={48} priority />
+          <span>ON POINT <b style={{ color: "#c92332" }}>NEWS</b></span>
         </Link>
         <p style={{ fontSize: 10, fontWeight: 800, letterSpacing: ".2em", color: "#657184", margin: "7px 0 0" }}>THE NEWS. STRAIGHT TO THE POINT.</p>
       </header>

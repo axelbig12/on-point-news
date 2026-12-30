@@ -218,3 +218,8 @@ button,a,input[type="button"],input[type="submit"]{-webkit-tap-highlight-color:t
   .lead-story{grid-template-columns:1fr!important;gap:17px!important}
   .lead-visual{min-height:245px!important}
 }
+
+
+/* Compact brand lockup on narrow screens */
+.brand-lockup{max-width:100%}
+@media(max-width:480px){.brand-lockup{gap:8px!important;font-size:clamp(27px,8vw,36px)!important}.brand-lockup img{width:38px!important;height:38px!important}}
