@@ -1,6 +1,11 @@
 name: On Point News - 12 Hour Research
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/news_research.py'
+      - '.github/workflows/news-research.yml'
   schedule:
     - cron: "17 6,18 * * *"
       timezone: "America/New_York"
