@@ -20,14 +20,21 @@ declare
 begin
   if length(normalized_email) > 254
      or normalized_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
+     or p_frequency is null
      or p_frequency not in ('daily', 'weekly')
+     or p_language is null
      or p_language not in ('en', 'es', 'pt') then
     return false;
   end if;
 
   insert into public.newsletter_subscribers (email, consented_at, frequency, language)
   values (normalized_email, now(), p_frequency, p_language)
-  on conflict (email) do nothing;
+  on conflict (email) do update
+    set consented_at = excluded.consented_at,
+        frequency = excluded.frequency,
+        language = excluded.language,
+        confirmed_at = null,
+        unsubscribed_at = null;
 
   return true;
 end;
