@@ -13,25 +13,26 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const db = publicDb();
   const { data: story } = await db.from("articles")
-    .select("headline,subtitle,slug,media(path)")
+    .select("headline,subtitle,slug,seo_title,seo_description,media(path)")
     .eq("slug", slug).eq("status", "published").lte("publish_at", new Date().toISOString()).maybeSingle();
   if (!story) return { title: "Story not found", robots: { index: false, follow: false } };
-  const description = story.subtitle || story.headline;
+  const title = story.seo_title || `${story.headline} | On Point News`;
+  const description = story.seo_description || story.subtitle || story.headline;
   const image = (story.media as any)?.path;
   return {
-    title: story.headline,
+    title: { absolute: title },
     description,
     alternates: { canonical: `/article/${story.slug}` },
     openGraph: {
       type: "article",
       url: `${siteUrl}/article/${story.slug}`,
-      title: story.headline,
+      title,
       description,
       ...(image ? { images: [{ url: image, alt: story.headline }] } : {}),
     },
     twitter: {
       card: image ? "summary_large_image" : "summary",
-      title: story.headline,
+      title,
       description,
       ...(image ? { images: [image] } : {}),
     },
@@ -42,7 +43,7 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
   const { slug } = await params;
   const db = publicDb();
   const { data: a } = await db.from("articles")
-    .select("id,headline,subtitle,body,publish_at,updated_at,slug,category_id,categories(name,slug),authors(name),sources(name,url),media(path,alt,caption,credit)")
+    .select("id,headline,subtitle,seo_description,body,publish_at,updated_at,slug,category_id,categories(name,slug),authors(name),sources(name,url),media(path,alt,caption,credit)")
     .eq("slug", slug).eq("status", "published").lte("publish_at", new Date().toISOString()).maybeSingle();
   if (!a) notFound();
   const media = a.media as any;
@@ -67,7 +68,7 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
     "@context": "https://schema.org",
     "@type": "NewsArticle",
     headline: a.headline,
-    description: a.subtitle || a.headline,
+    description: a.seo_description || a.subtitle || a.headline,
     ...(articleImage ? { image: [articleImage] } : {}),
     datePublished: a.publish_at,
     dateModified: a.updated_at && new Date(a.updated_at).getTime() > new Date(a.publish_at).getTime() ? a.updated_at : a.publish_at,
