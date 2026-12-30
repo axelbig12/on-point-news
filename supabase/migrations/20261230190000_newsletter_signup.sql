@@ -19,7 +19,7 @@ declare
   normalized_email text := lower(trim(coalesce(p_email, '')));
 begin
   if length(normalized_email) > 254
-     or normalized_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
+     or normalized_email !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$'
      or p_frequency is null
      or p_frequency not in ('daily', 'weekly')
      or p_language is null
@@ -27,14 +27,11 @@ begin
     return false;
   end if;
 
+  -- Public callers may create a signup, but must never be able to
+  -- overwrite an existing subscriber's consent or preferences.
   insert into public.newsletter_subscribers (email, consented_at, frequency, language)
   values (normalized_email, now(), p_frequency, p_language)
-  on conflict (email) do update
-    set consented_at = excluded.consented_at,
-        frequency = excluded.frequency,
-        language = excluded.language,
-        confirmed_at = null,
-        unsubscribed_at = null;
+  on conflict (email) do nothing;
 
   return true;
 end;
