@@ -237,6 +237,35 @@ def supabase_request(path, method="GET", payload=None, prefer=None):
         raw = response.read()
         return json.loads(raw.decode("utf-8")) if raw else None
 
+def start_run():
+    workflow_run_id = os.getenv("GITHUB_RUN_ID")
+    workflow_attempt = os.getenv("GITHUB_RUN_ATTEMPT")
+    server = os.getenv("GITHUB_SERVER_URL", "https://github.com").rstrip("/")
+    repository = os.getenv("GITHUB_REPOSITORY", "axelbig12/on-point-news")
+    workflow_url = f"{server}/{repository}/actions/runs/{workflow_run_id}" if workflow_run_id else None
+    rows = supabase_request("newsroom_runs", method="POST", payload={
+        "workflow_run_id": workflow_run_id,
+        "workflow_run_attempt": workflow_attempt,
+        "workflow_url": workflow_url,
+        "status": "running",
+        "summary": "Research workflow started."
+    }, prefer="return=representation")
+    run_id = rows[0]["id"]
+    print(f"Newsroom run recorded: {run_id}")
+    return run_id
+
+def finish_run(run_id, status, sources_found, drafts_saved, summary, error_message=None):
+    payload = {
+        "status": status,
+        "completed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "sources_found": int(sources_found),
+        "drafts_saved": int(drafts_saved),
+        "summary": summary,
+        "error_message": str(error_message)[:1200] if error_message else None
+    }
+    supabase_request(f"newsroom_runs?id=eq.{run_id}", method="PATCH", payload=payload, prefer="return=minimal")
+    print(f"Newsroom run status: {status}; sources={sources_found}; drafts={drafts_saved}.")
+
 def call_ai(candidates):
     # Keep each free-model request deliberately small. A single concise draft
     # is more reliable than asking a free model to write several long articles.
@@ -310,6 +339,92 @@ def call_ai(candidates):
     if start < 0 or end <= start: raise ValueError("AI did not return a JSON object.")
     return json.loads(text[start:end + 1])
 
+def call_fact_checker(story, candidates):
+    """Independent second-pass review. Reject unsupported or weakly corroborated claims."""
+    selected = []
+    for index in story.get("source_indices", []):
+        try:
+            candidate = candidates[int(index)]
+        except (ValueError, TypeError, IndexError):
+            continue
+        if candidate not in selected:
+            selected.append(candidate)
+    if len({item["domain"] for item in selected}) < 2:
+        return {"approved": False, "unsupported_claims": ["Fewer than two independent source domains."]}
+    evidence = [{
+        "publisher": item["publisher"], "domain": item["domain"],
+        "title": item["title"], "url": item["url"],
+        "excerpt": item.get("evidence_excerpt", "")[:1400]
+    } for item in selected[:6]]
+    prompt = {
+        "task": "Act as a skeptical independent newsroom fact-checker. Audit this proposed article against only the supplied publisher evidence.",
+        "rules": [
+            "Do not trust the writer. Independently compare every material factual claim with the source excerpts.",
+            "Approve only when the central facts and material names, dates, numbers, actions and attributions are supported by at least two genuinely independent publisher domains.",
+            "Treat copied/syndicated versions as one source. If independence is unclear, do not count them separately.",
+            "A claim absent from the excerpts is unsupported even if it sounds plausible. Never fill gaps using memory.",
+            "Reject contradictions, invented quotations, unsupported causal claims, stale claims, and allegations stated as facts.",
+            "Return approved=false if any material claim is unsupported or contradicted. It is acceptable to reject the story.",
+            "Do not rewrite the article. Return JSON only."
+        ],
+        "output_format": {
+            "approved": "boolean",
+            "unsupported_claims": ["short exact claim or reason"],
+            "contradictions": ["short description"],
+            "notes": "brief editorial explanation"
+        },
+        "draft": {
+            "headline": story.get("headline", ""),
+            "body": story.get("body", "")[:5000],
+            "source_indices": story.get("source_indices", [])
+        },
+        "evidence": evidence
+    }
+    payload = {
+        "model": "openrouter/free", "temperature": 0,
+        "max_tokens": 900,
+        "messages": [
+            {"role": "system", "content": "You are an independent, skeptical fact-checker. Return only valid JSON."},
+            {"role": "user", "content": json.dumps(prompt, ensure_ascii=False)}
+        ]
+    }
+    try:
+        result = http_json("https://openrouter.ai/api/v1/chat/completions", headers={
+            "Authorization": "Bearer " + OPENROUTER_KEY,
+            "Content-Type": "application/json",
+            "HTTP-Referer": "https://on-point-news-7lei.vercel.app",
+            "X-Title": "On Point News Fact Check"
+        }, data=payload, method="POST", timeout=120)
+    except HTTPError as exc:
+        raw_error = exc.read().decode("utf-8", errors="replace")
+        try:
+            parsed = json.loads(raw_error)
+            detail = parsed.get("error", {}).get("message") or parsed.get("message") or "No provider message returned."
+        except Exception:
+            detail = "Provider returned a non-JSON error response."
+        detail = str(detail).replace(OPENROUTER_KEY, "[REDACTED]")[:500]
+        print(f"Fact-check provider rejected request: HTTP {exc.code}; {detail}")
+        raise RuntimeError(f"Fact-check request failed with HTTP {exc.code}.") from None
+    choices = result.get("choices") or []
+    if not choices:
+        raise ValueError("Fact-checker returned no choices.")
+    message = choices[0].get("message") or {}
+    response_text = message.get("content")
+    if isinstance(response_text, list):
+        response_text = "".join(part.get("text", "") for part in response_text if isinstance(part, dict))
+    if not isinstance(response_text, str) or not response_text.strip():
+        raise ValueError("Fact-checker returned empty content.")
+    response_text = response_text.strip()
+    fence = chr(96) * 3
+    response_text = re.sub(r"^" + re.escape(fence) + r"(?:json)?\s*|\s*" + re.escape(fence) + r"$", "", response_text, flags=re.I)
+    start, end = response_text.find("{"), response_text.rfind("}")
+    if start < 0 or end <= start:
+        raise ValueError("Fact-checker did not return a JSON object.")
+    audit = json.loads(response_text[start:end + 1])
+    if not isinstance(audit, dict) or not isinstance(audit.get("approved"), bool):
+        raise ValueError("Fact-checker response is missing a boolean approval.")
+    return audit
+
 def slugify(value):
     base = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")[:65].strip("-")
     return (base or "news-story") + "-" + hashlib.sha256(value.encode("utf-8")).hexdigest()[:7]
@@ -358,17 +473,48 @@ def save_drafts(stories, candidates):
     return saved
 
 def main():
-    if not all((SUPABASE_URL, SUPABASE_KEY, OPENROUTER_KEY, AUTHOR_ID)):
-        raise RuntimeError("Required workflow secrets are missing.")
-    print("Starting 12-hour On Point News research run.")
-    candidates = fetch_candidates()
-    print(f"Fetched {len(candidates)} source pages with usable excerpts.")
-    if len(candidates) < 4:
-        print("Not enough source evidence for a responsible AI draft. Nothing saved.")
-        return
-    result = call_ai(candidates)
-    saved = save_drafts(result.get("stories", []) if isinstance(result, dict) else [], candidates)
-    print(f"Research run complete. Saved {saved} private draft(s); nothing was published.")
+    run_id = None
+    candidates_count = 0
+    saved = 0
+    try:
+        if not all((SUPABASE_URL, SUPABASE_KEY, OPENROUTER_KEY, AUTHOR_ID)):
+            raise RuntimeError("Required workflow secrets are missing.")
+        run_id = start_run()
+        print("Starting 12-hour On Point News research run.")
+        candidates = fetch_candidates()
+        candidates_count = len(candidates)
+        print(f"Fetched {candidates_count} source pages with usable excerpts.")
+        if candidates_count < 4:
+            summary = "Not enough source evidence for a responsible AI draft. Nothing saved."
+            print(summary)
+            finish_run(run_id, "skipped", candidates_count, 0, summary)
+            return
+        result = call_ai(candidates)
+        proposed = result.get("stories", []) if isinstance(result, dict) else []
+        approved = []
+        for story in proposed[:1]:
+            print(f"Independent fact-check started: {clean_text(story.get('headline', 'Untitled'))[:100]}")
+            audit = call_fact_checker(story, candidates)
+            if audit.get("approved") is True and not audit.get("unsupported_claims") and not audit.get("contradictions"):
+                approved.append(story)
+                print("Independent fact-check passed.")
+            else:
+                print("Draft rejected by independent fact-check: " + clean_text(audit.get("notes", "Unsupported or contradictory claims."))[:500])
+                for issue in (audit.get("unsupported_claims") or [])[:5]:
+                    print("Unsupported: " + clean_text(issue)[:300])
+                for issue in (audit.get("contradictions") or [])[:5]:
+                    print("Contradiction: " + clean_text(issue)[:300])
+        saved = save_drafts(approved, candidates)
+        summary = f"Research and independent fact-check complete. Saved {saved} private draft(s); nothing was published."
+        finish_run(run_id, "completed", candidates_count, saved, summary)
+        print(summary)
+    except Exception as exc:
+        if run_id:
+            try:
+                finish_run(run_id, "failed", candidates_count, saved, "Research workflow failed.", f"{type(exc).__name__}: {exc}")
+            except Exception as log_error:
+                print(f"Could not record failure in newsroom history: {type(log_error).__name__}")
+        raise
 
 if __name__ == "__main__":
     try: main()
