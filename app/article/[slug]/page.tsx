@@ -49,6 +49,7 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
   const category = a.categories as any;
   const author = a.authors as any;
   const articleUrl = `${siteUrl}/article/${a.slug}`;
+  const readingMinutes = Math.max(1, Math.ceil(a.body.trim().split(/\s+/).filter(Boolean).length / 220));
   const { data: relatedStories } = a.category_id
     ? await db.from("articles")
         .select("headline,slug,subtitle,publish_at,media(path)")
@@ -89,9 +90,9 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
     <p style={{ marginTop:36, fontSize:11, fontWeight:900, letterSpacing:".15em", color:"#c92332" }}>{category?.name || "NEWS"}</p>
     <h1 style={{ font:"bold clamp(36px,6vw,54px)/1.08 Georgia,serif", letterSpacing:"-.03em" }}>{a.headline}</h1>
     {a.subtitle && <p style={{ fontSize:21, lineHeight:1.5, color:"#657184" }}>{a.subtitle}</p>}
-    <p style={{ fontSize:12, color:"#657184", borderBottom:"1px solid #dce1e7", paddingBottom:18 }}>{author?.name || "On Point News"} · {new Date(a.publish_at).toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric" })}</p>
+    <p className="article-byline" style={{ fontSize:12, color:"#657184", borderBottom:"1px solid #dce1e7", paddingBottom:18 }}>{author?.name || "On Point News"} · {new Date(a.publish_at).toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric" })} · {readingMinutes} min read</p>
     {media?.path && <figure style={{ margin:"28px 0" }}><Image src={media.path} alt={media.alt || a.headline} width={1200} height={800} priority sizes="(max-width: 820px) 100vw, 820px" style={{ width:"100%", height:"auto", maxHeight:560, objectFit:"cover" }} />{(media.caption || media.credit) && <figcaption style={{ fontSize:12, color:"#657184", marginTop:8 }}>{media.caption}{media.credit ? ` · Photo: ${media.credit}` : ""}</figcaption>}</figure>}
-    <div style={{ font:"18px/1.85 Georgia,serif", whiteSpace:"pre-wrap" }}>{a.body}</div>
+    <div className="article-body">{a.body}</div>
     <section aria-label="Share this article" style={{ marginTop:34, padding:"20px 0", borderTop:"1px solid #dce1e7", borderBottom:"1px solid #dce1e7" }}>
       <h2 style={{ font:"bold 17px Arial,sans-serif", margin:"0 0 12px" }}>Share this story</h2>
       <div style={{ display:"flex", flexWrap:"wrap", gap:10 }}>
