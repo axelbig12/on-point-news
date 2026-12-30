@@ -38,8 +38,9 @@ export default async function Home() {
       </div>
 
       <header className="site-masthead" style={{ textAlign: "center", padding: "27px 0 23px" }}>
-        <Link href="/" style={{ font: "900 48px Georgia,serif", letterSpacing: "-.06em", color: "#101f33", textDecoration: "none" }}>
-          ON POINT <b style={{ color: "#c92332" }}>NEWS</b>
+        <Link href="/" aria-label="On Point News home" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 12, font: "900 48px Georgia,serif", letterSpacing: "-.06em", color: "#101f33", textDecoration: "none" }}>
+          <Image src="/icon.svg" alt="" width={48} height={48} priority />
+          <span>ON POINT <b style={{ color: "#c92332" }}>NEWS</b></span>
         </Link>
         <p style={{ fontSize: 10, fontWeight: 800, letterSpacing: ".2em", color: "#657184", margin: "7px 0 0" }}>THE NEWS. STRAIGHT TO THE POINT.</p>
       </header>
