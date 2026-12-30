@@ -27,7 +27,7 @@ export default function NewsletterSignup() {
       </label>
       <label style={{ gridColumn: "1 / -1", display: "flex", gap: 9, alignItems: "flex-start", color: "#e0e7ef", fontSize: 12, lineHeight: 1.5 }}>
         <input name="consent" type="checkbox" required style={{ marginTop: 3 }} />
-        I agree to receive the On Point News newsletter. I understand I can unsubscribe later.
+        I agree to have my email stored for On Point News newsletter updates. Email delivery and unsubscribe tools are not active yet.
       </label>
       <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
         <label>Leave this field empty<input name="website" type="text" tabIndex={-1} autoComplete="off" /></label>
