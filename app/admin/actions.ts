@@ -71,3 +71,19 @@ export async function deletePublishedArticle(form:FormData) {
   if(article.slug) revalidatePath("/article/"+article.slug);
   redirect("/admin?deleted=1");
 }
+
+
+export async function createCategory(form:FormData) {
+  const {db}=await requireAdmin();
+  const name=val(form,"name").replace(/\s+/g," ");
+  if(!name || name.length>40) redirect("/admin/categories?error=Enter+a+category+name+of+40+characters+or+less");
+  const slug=name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
+  if(!slug) redirect("/admin/categories?error=That+name+cannot+be+used+as+a+URL");
+  const {data:last,error:positionError}=await db.from("categories").select("position").order("position",{ascending:false}).limit(1).maybeSingle();
+  if(positionError) redirect("/admin/categories?error="+encodeURIComponent(positionError.message));
+  const {error}=await db.from("categories").insert({name,slug,position:(last?.position??0)+1});
+  if(error) redirect("/admin/categories?error="+encodeURIComponent(error.message));
+  revalidatePath("/");
+  revalidatePath("/category/"+slug);
+  redirect("/admin/categories?created=1");
+}
