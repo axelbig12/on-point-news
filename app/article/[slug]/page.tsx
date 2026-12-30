@@ -13,19 +13,20 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const db = publicDb();
   const { data: story } = await db.from("articles")
-    .select("headline,subtitle,slug,media(path)")
+    .select("headline,subtitle,slug,seo_title,seo_description,media(path)")
     .eq("slug", slug).eq("status", "published").lte("publish_at", new Date().toISOString()).maybeSingle();
   if (!story) return { title: "Story not found", robots: { index: false, follow: false } };
-  const description = story.subtitle || story.headline;
+  const title = story.seo_title || story.headline;
+  const description = story.seo_description || story.subtitle || story.headline;
   const image = (story.media as any)?.path;
   return {
-    title: story.headline,
+    title,
     description,
     alternates: { canonical: `/article/${story.slug}` },
     openGraph: {
       type: "article",
       url: `${siteUrl}/article/${story.slug}`,
-      title: story.headline,
+      title,
       description,
       ...(image ? { images: [{ url: image, alt: story.headline }] } : {}),
     },
