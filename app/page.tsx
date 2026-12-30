@@ -152,7 +152,6 @@ export default async function Home() {
                 <span style={{ color: "#c92332", fontSize: 9, fontWeight: 900, letterSpacing: ".14em" }}>{(story.categories as any)?.name || "NEWS"}</span>
                 <h3 style={{ font: "bold 21px/1.2 Georgia,serif", margin: "10px 0" }}><Link href={"/article/" + story.slug} style={{ color: "#172334", textDecoration: "none" }}>{story.headline}</Link></h3>
                 {story.subtitle && <p style={{ color: "#657184", fontSize: 13, lineHeight: 1.65 }}>{story.subtitle}</p>}
-                {(story.media as any)?.credit && <p style={{ color: "#7a8491", fontSize: 10, margin: "-5px 0 10px" }}>Photo: {(story.media as any).credit}</p>}
                 <p style={{ color: "#657184", fontSize: 10 }}>{(story.authors as any)?.name || "On Point News"} · {storyDate(story.publish_at)}</p>
                 <Link href={"/article/" + story.slug} style={{ color: "#c92332", fontSize: 10, fontWeight: 900, letterSpacing: ".1em", textDecoration: "none" }}>READ MORE →</Link>
               </article>
