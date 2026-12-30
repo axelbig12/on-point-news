@@ -30,6 +30,20 @@ export async function attachArticleImage(articleId:string,imageId:string) {
   if(article.slug) revalidatePath("/article/"+article.slug);
 }
 
+export async function attachExistingArticleImage(articleId:string,imageId:string) {
+  const {db}=await requireAdmin();
+  if(!articleId || !imageId) throw new Error("Missing article or image ID.");
+  const {data:media,error:mediaError}=await db.from("media").select("id,path,alt,caption,credit").eq("id",imageId).maybeSingle();
+  if(mediaError) throw new Error(mediaError.message);
+  if(!media) throw new Error("Image not found.");
+  const {data:article,error}=await db.from("articles").update({image_id:imageId}).eq("id",articleId).select("slug").maybeSingle();
+  if(error) throw new Error(error.message);
+  if(!article) throw new Error("Article not found or you do not have permission to update it.");
+  revalidatePath("/");
+  if(article.slug) revalidatePath("/article/"+article.slug);
+  return media;
+}
+
 export async function saveDraft(form:FormData) {
   const {db}=await requireAdmin();
   const id=val(form,"id");
