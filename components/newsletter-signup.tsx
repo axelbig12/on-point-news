@@ -8,7 +8,7 @@ const initialState: NewsletterSignupState = { status: "idle", message: "" };
 export default function NewsletterSignup() {
   const [state, action, pending] = useActionState(subscribeToNewsletter, initialState);
   return (
-    <form action={action} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(130px,.55fr) minmax(130px,.55fr)", gap: 10, alignItems: "end" }}>
+    <form action={action} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: 10, alignItems: "end" }}>
       <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 800 }}>
         Email address
         <input name="email" type="email" required maxLength={254} autoComplete="email" placeholder="you@example.com" style={{ minHeight: 44, padding: "10px 12px", border: "1px solid #cbd4df", borderRadius: 3, color: "#172334", background: "#fff", width: "100%" }} />
