@@ -38,7 +38,7 @@ export default async function Home() {
       </div>
 
       <header className="site-masthead" style={{ textAlign: "center", padding: "27px 0 23px" }}>
-        <Link href="/" aria-label="On Point News home" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 12, font: "900 48px Georgia,serif", letterSpacing: "-.06em", color: "#101f33", textDecoration: "none" }}>
+        <Link href="/" className="brand-lockup" aria-label="On Point News home" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 12, font: "900 48px Georgia,serif", letterSpacing: "-.06em", color: "#101f33", textDecoration: "none" }}>
           <Image src="/icon.svg" alt="" width={48} height={48} priority />
           <span>ON POINT <b style={{ color: "#c92332" }}>NEWS</b></span>
         </Link>
