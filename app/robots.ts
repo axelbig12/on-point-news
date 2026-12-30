@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: ["/", "/category/", "/article/"],
       disallow: ["/admin", "/admin/", "/login", "/api/"],
     },
-    sitemap: "https://on-point-news-7lei.vercel.app/sitemap.xml",
+    sitemap: [\n      "https://on-point-news-7lei.vercel.app/sitemap.xml",\n      "https://on-point-news-7lei.vercel.app/news-sitemap.xml",\n    ],
     host: "https://on-point-news-7lei.vercel.app",
   };
 }
