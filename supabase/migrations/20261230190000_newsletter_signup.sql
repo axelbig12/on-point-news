@@ -19,7 +19,7 @@ declare
   normalized_email text := lower(trim(coalesce(p_email, '')));
 begin
   if length(normalized_email) > 254
-     or normalized_email !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$'
+     or normalized_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
      or p_frequency is null
      or p_frequency not in ('daily', 'weekly')
      or p_language is null
