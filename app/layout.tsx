@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   },
   description: "Independent reporting and clear context across the stories shaping our world.",
   applicationName: "On Point News",
-  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+  icons: { icon: "/icon.svg" },
   alternates: { canonical: "/" },
   verification: {
     google: "Wn6owf2dTRic_5VnGf9fxrnVqoCm0MMc3f82yZWUU5I",
