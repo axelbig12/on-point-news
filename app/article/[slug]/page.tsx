@@ -18,7 +18,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!story) return { title: "Story not found", robots: { index: false, follow: false } };
   const title = story.seo_title || `${story.headline} | On Point News`;
   const description = story.seo_description || story.subtitle || story.headline;
-  const image = (story.media as any)?.path;
+  const imagePath = (story.media as any)?.path;
+  const imageUrl = imagePath
+    ? (imagePath.startsWith("http") ? imagePath : new URL(imagePath, siteUrl).toString())
+    : `${siteUrl}/opengraph-image`;
   return {
     title: { absolute: title },
     description,
@@ -28,13 +31,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       url: `${siteUrl}/article/${story.slug}`,
       title,
       description,
-      ...(image ? { images: [{ url: image, alt: story.headline }] } : {}),
+      images: [{ url: imageUrl, alt: story.headline }],
     },
     twitter: {
-      card: image ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title,
       description,
-      ...(image ? { images: [image] } : {}),
+      images: [imageUrl],
     },
   };
 }
