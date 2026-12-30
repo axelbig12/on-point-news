@@ -112,6 +112,7 @@ export default async function Home() {
               <span style={{ display: "block", marginTop: 11, fontSize: 10, fontWeight: 800, letterSpacing: ".14em", color: "#e8edf2" }}>{(lead.categories as any)?.name || "NEWS"}</span>
             </div>
           </Link>
+          {(lead.media as any)?.credit && <p style={{ color: "#7a8491", fontSize: 10, margin: "7px 0 0" }}>Photo: {(lead.media as any).credit}</p>}
           <div className="lead-copy" style={{ alignSelf: "center", padding: "8px 0" }}>
             <span style={{ fontSize: 10, fontWeight: 900, letterSpacing: ".16em", color: "#c92332" }}>THE LEAD STORY</span>
             <h2 style={{ font: "bold clamp(30px,3.3vw,43px)/1.08 Georgia,serif", letterSpacing: "-.035em", margin: "13px 0" }}>
@@ -146,7 +147,8 @@ export default async function Home() {
           <div className="headline-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", borderTop: "1px solid #dce1e7", borderLeft: "1px solid #dce1e7" }}>
             {moreStories.map((story: any) => (
               <article key={story.id} style={{ padding: 20, borderRight: "1px solid #dce1e7", borderBottom: "1px solid #dce1e7" }}>
-                {(story.media as any)?.path && <Image src={(story.media as any).path} alt={(story.media as any).alt || story.headline} width={640} height={360} sizes="(max-width: 768px) 100vw, 33vw" style={{ width: "100%", height: "auto", aspectRatio: "16/9", objectFit: "cover", marginBottom: 14 }} />}
+                {(story.media as any)?.path && <Image src={(story.media as any).path} alt={(story.media as any).alt || story.headline} width={640} height={360} sizes="(max-width: 768px) 100vw, 33vw" style={{ width: "100%", height: "auto", aspectRatio: "16/9", objectFit: "cover", marginBottom: 8 }} />}
+                {(story.media as any)?.credit && <p style={{ color: "#7a8491", fontSize: 10, margin: "0 0 10px" }}>Photo: {(story.media as any).credit}</p>}
                 <span style={{ color: "#c92332", fontSize: 9, fontWeight: 900, letterSpacing: ".14em" }}>{(story.categories as any)?.name || "NEWS"}</span>
                 <h3 style={{ font: "bold 21px/1.2 Georgia,serif", margin: "10px 0" }}><Link href={"/article/" + story.slug} style={{ color: "#172334", textDecoration: "none" }}>{story.headline}</Link></h3>
                 {story.subtitle && <p style={{ color: "#657184", fontSize: 13, lineHeight: 1.65 }}>{story.subtitle}</p>}
