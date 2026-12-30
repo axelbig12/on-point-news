@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     },
     twitter: {
       card: image ? "summary_large_image" : "summary",
-      title: story.headline,
+      title,
       description,
       ...(image ? { images: [image] } : {}),
     },
