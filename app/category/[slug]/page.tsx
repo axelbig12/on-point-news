@@ -24,7 +24,7 @@ export async function generateMetadata({params}:{params:Promise<{slug:string}>})
 
 export default async function CategoryPage({params}:{params:Promise<{slug:string}>}) {
   const {slug}=await params;
-  const db=await serverDb();
+  const db=publicDb();
   const {data:category}=await db.from("categories").select("id,name,slug").eq("slug",slug).maybeSingle();
   if(!category) notFound();
   const {data:stories,error}=await db.from("articles")
