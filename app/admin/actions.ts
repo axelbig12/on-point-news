@@ -25,10 +25,15 @@ export async function saveDraft(form:FormData) {
   const id=val(form,"id");
   const headline=val(form,"headline"), body=val(form,"body"), category_id=Number(val(form,"category_id")), image_id=val(form,"image_id")||null;
   if(!headline||!body||!category_id) fail(id,"Headline, category and story are required.");
-  const {error}=await db.from("articles").update({headline,body,category_id,image_id,subtitle:val(form,"subtitle")||null,status:"draft"}).eq("id",id);
+  const {data:existing,error:lookupError}=await db.from("articles").select("status,slug").eq("id",id).maybeSingle();
+  if(lookupError) fail(id,lookupError.message);
+  if(!existing) fail(id,"This article could not be found.");
+  const nextStatus=existing.status==="published"?"published":"draft";
+  const {error}=await db.from("articles").update({headline,body,category_id,image_id,subtitle:val(form,"subtitle")||null,status:nextStatus}).eq("id",id);
   if(error) fail(id,error.message);
   if(image_id){const {error:mediaError}=await db.from("media").update({alt:val(form,"image_alt"),caption:val(form,"image_caption")||null,credit:val(form,"image_credit")}).eq("id",image_id);if(mediaError) fail(id,mediaError.message);}
   revalidatePath("/");
+  if(existing?.slug) revalidatePath("/article/"+existing.slug);
   redirect("/admin/"+id+"?saved=1");
 }
 
@@ -47,4 +52,22 @@ export async function publishArticle(form:FormData) {
   if(published.error) fail(id,published.error.message);
   revalidatePath("/");
   redirect("/admin?published=1");
+}
+
+
+export async function deletePublishedArticle(form:FormData) {
+  const {db}=await requireAdmin();
+  const id=val(form,"id");
+  if(!id) redirect("/admin?error=Missing+article+ID");
+  const {data:article,error:lookupError}=await db.from("articles").select("id,slug,status").eq("id",id).maybeSingle();
+  if(lookupError) redirect("/admin?error="+encodeURIComponent(lookupError.message));
+  if(!article) redirect("/admin?error=Article+not+found");
+  if(article.status!=="published") fail(id,"This action only deletes published articles.");
+  const {data:deleted,error}=await db.from("articles").delete().eq("id",id).eq("status","published").select("id").maybeSingle();
+  if(error) fail(id,error.message);
+  if(!deleted) fail(id,"Article was not deleted. Check your admin permissions and try again.");
+  revalidatePath("/");
+  revalidatePath("/admin");
+  if(article.slug) revalidatePath("/article/"+article.slug);
+  redirect("/admin?deleted=1");
 }
