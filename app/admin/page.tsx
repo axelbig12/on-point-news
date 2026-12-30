@@ -20,7 +20,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     db.from("articles").select("id", { count: "exact", head: true }).eq("status", "published"),
     db.from("articles").select("id", { count: "exact", head: true }).eq("status", "scheduled"),
     (() => {
-      let query = db.from("articles").select("id,headline,status,updated_at").order("updated_at", { ascending: false }).limit(100);
+      let query = db.from("articles").select("id,headline,status,updated_at,is_breaking,is_featured").order("updated_at", { ascending: false }).limit(100);
       if (activeStatus !== "all") query = query.eq("status", activeStatus);
       return query;
     })(),
@@ -82,7 +82,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <div style={{ borderTop: "1px solid #dce1e7" }}>
           {(listResult.data || []).map((article) => (
             <Link className="admin-article-row" key={article.id} href={"/admin/" + article.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "17px 5px", borderBottom: "1px solid #dce1e7", color: "#172334", textDecoration: "none" }}>
-              <span><strong style={{ display: "block", fontSize: 14 }}>{article.headline}</strong><small style={{ display: "block", color: "#8791a0", marginTop: 5 }}>Last updated {new Date(article.updated_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</small></span>
+              <span><strong style={{ display: "block", fontSize: 14 }}>{article.headline}</strong><span style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 6 }}>{article.is_breaking && <small style={{ color: "#c92332", fontSize: 9, fontWeight: 900, letterSpacing: ".08em" }}>BREAKING NEWS</small>}{article.is_featured && <small style={{ color: "#344f6b", fontSize: 9, fontWeight: 900, letterSpacing: ".08em" }}>EDITOR'S PICK</small>}</span><small style={{ display: "block", color: "#8791a0", marginTop: 5 }}>Last updated {new Date(article.updated_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</small></span>
               <span style={{ color: article.status === "published" ? "#16713b" : article.status === "in_review" ? "#c92332" : "#a65b00", fontSize: 10, fontWeight: 900, textTransform: "uppercase", whiteSpace: "nowrap" }}>{article.status.replace("_", " ")}</span>
             </Link>
           ))}
