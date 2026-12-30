@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: ["/", "/category/", "/article/"],
-      disallow: ["/admin/", "/login", "/api/"],
+      disallow: ["/admin", "/admin/", "/login", "/api/"],
     },
     sitemap: "https://on-point-news-7lei.vercel.app/sitemap.xml",
     host: "https://on-point-news-7lei.vercel.app",
