@@ -52,7 +52,7 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
   const readingMinutes = Math.max(1, Math.ceil(a.body.trim().split(/\s+/).filter(Boolean).length / 220));
   const { data: relatedStories } = a.category_id
     ? await db.from("articles")
-        .select("headline,slug,subtitle,publish_at,media(path)")
+        .select("headline,slug,subtitle,publish_at,media(path,alt,credit)")
         .eq("category_id", a.category_id)
         .eq("status", "published")
         .lte("publish_at", new Date().toISOString())
@@ -109,7 +109,8 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
       <h2 id="related-stories" style={{ font:"bold 28px Georgia,serif", margin:"8px 0 20px" }}>More from {category?.name || "On Point News"}</h2>
       <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))", gap:18 }}>
         {relatedStories.map((story:any) => <Link key={story.slug} href={`/article/${story.slug}`} style={{ color:"#172334", textDecoration:"none", borderTop:"1px solid #dce1e7", paddingTop:12 }}>
-          {story.media?.path && <Image src={story.media.path} alt="" width={600} height={338} sizes="(max-width: 700px) 100vw, 33vw" style={{ width:"100%", height:"auto", aspectRatio:"16/9", objectFit:"cover", marginBottom:10 }} />}
+          {story.media?.path && <Image src={story.media.path} alt={story.media.alt || story.headline} width={600} height={338} sizes="(max-width: 700px) 100vw, 33vw" style={{ width:"100%", height:"auto", aspectRatio:"16/9", objectFit:"cover", marginBottom:8 }} />}
+          {story.media?.credit && <p style={{ color:"#7a8491", fontSize:10, margin:"0 0 10px" }}>Photo: {story.media.credit}</p>}
           <h3 style={{ font:"bold 19px/1.25 Georgia,serif", margin:"0 0 7px" }}>{story.headline}</h3>
           {story.subtitle && <p style={{ color:"#657184", fontSize:13, lineHeight:1.5, margin:0 }}>{story.subtitle}</p>}
           <p style={{ color:"#657184", fontSize:11, marginTop:10 }}>{new Date(story.publish_at).toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric" })}</p>
