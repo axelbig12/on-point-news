@@ -238,26 +238,32 @@ def supabase_request(path, method="GET", payload=None, prefer=None):
         return json.loads(raw.decode("utf-8")) if raw else None
 
 def call_ai(candidates):
+    # Keep each free-model request deliberately small. A single concise draft
+    # is more reliable than asking a free model to write several long articles.
+    compact_candidates = [
+        {**item, "evidence_excerpt": item.get("evidence_excerpt", "")[:900]}
+        for item in candidates[:18]
+    ]
     prompt = {
-        "task": "Prepare at most three original news drafts for a human editor.",
+        "task": "Prepare at most one original news draft for a human editor.",
         "rules": [
             "Use only facts clearly supported by supplied article excerpts. Never invent names, dates, numbers, quotes, motives, outcomes, or context.",
-            "Only use stories supported by at least two genuinely independent publisher domains. Do not count duplicate syndications or near-identical wire copies as independent corroboration.",
-            "Omit stories with thin, conflicting, stale, or unclear evidence. Fewer drafts are better than weak drafts.",
+            "Only use a story supported by at least two genuinely independent publisher domains. Do not count duplicate syndications or near-identical wire copies as independent corroboration.",
+            "Omit stories with thin, conflicting, stale, or unclear evidence. Returning zero stories is acceptable.",
             "Attribute disputed, preliminary, or allegation-based claims. Never state allegations as established facts.",
             "Write neutral original reporting in clear American English. Do not copy source phrasing or reproduce long quotations.",
             "No opinion pieces, financial advice, medical advice, or predictions. Be especially cautious with health and finance topics.",
             "Do not claim independent verification unless evidence supports it. Do not invent sources or URLs.",
-            "Write 300 to 500 words per story, with a clear lead and short paragraphs. Omit stories whose evidence cannot support that length.",
+            "Write one concise article of 200 to 300 words, with a clear lead and short paragraphs.",
         ],
         "output_format": {"stories": [{
             "headline": "string", "subtitle": "string", "category_id": "integer 1-10",
             "body": "string with paragraph breaks", "seo_title": "string",
             "seo_description": "string", "source_indices": ["integer indexes into candidates; at least two distinct domains"]
         }]},
-        "candidates": candidates,
+        "candidates": compact_candidates,
     }
-    payload = {"model": "openrouter/free", "temperature": 0.15, "max_tokens": 5500, "messages": [
+    payload = {"model": "openrouter/free", "temperature": 0.15, "max_tokens": 1800, "messages": [
         {"role": "system", "content": "You are a cautious newsroom editor. Return only valid JSON, with no markdown or commentary."},
         {"role": "user", "content": json.dumps(prompt, ensure_ascii=False)},
     ]}
@@ -319,7 +325,7 @@ def save_drafts(stories, candidates):
             category_id = int(story.get("category_id", 0))
             if category_id not in {x[0] for x in CATEGORIES}: continue
             normalized = re.sub(r"[^a-z0-9]+", " ", headline.lower()).strip()
-            if not headline or normalized in existing_titles or len(body.split()) < 250: continue
+            if not headline or normalized in existing_titles or len(body.split()) < 180: continue
             valid = []
             for index in story.get("source_indices", []):
                 try: candidate = candidates[int(index)]
