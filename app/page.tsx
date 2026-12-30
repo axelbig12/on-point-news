@@ -111,8 +111,8 @@ export default async function Home() {
               <span style={{ display: "inline-block", background: "#c92332", padding: "7px 10px", fontSize: 9, fontWeight: 900, letterSpacing: ".15em" }}>LATEST REPORT</span>
               <span style={{ display: "block", marginTop: 11, fontSize: 10, fontWeight: 800, letterSpacing: ".14em", color: "#e8edf2" }}>{(lead.categories as any)?.name || "NEWS"}</span>
             </div>
+            {(lead.media as any)?.credit && <span style={{ position: "absolute", right: 22, bottom: 7, color: "#fff", fontSize: 10, textShadow: "0 1px 3px #000" }}>Photo: {(lead.media as any).credit}</span>}
           </Link>
-          {(lead.media as any)?.credit && <p style={{ color: "#7a8491", fontSize: 10, margin: "7px 0 0" }}>Photo: {(lead.media as any).credit}</p>}
           <div className="lead-copy" style={{ alignSelf: "center", padding: "8px 0" }}>
             <span style={{ fontSize: 10, fontWeight: 900, letterSpacing: ".16em", color: "#c92332" }}>THE LEAD STORY</span>
             <h2 style={{ font: "bold clamp(30px,3.3vw,43px)/1.08 Georgia,serif", letterSpacing: "-.035em", margin: "13px 0" }}>
