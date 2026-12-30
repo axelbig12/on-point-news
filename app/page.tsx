@@ -19,14 +19,29 @@ function storyDate(value: string) {
 
 export default async function Home() {
   const db = publicDb();
-  const [{ data: stories }, { data: categoryRows }] = await Promise.all([
+  const now = new Date().toISOString();
+  const [{ data: stories }, { data: categoryRows }, { data: breakingStories }, { data: featuredStories }] = await Promise.all([
     db.from("articles")
-      .select("id,headline,subtitle,slug,publish_at,categories(name,slug),authors(name),media(path,alt,credit)")
+      .select("id,headline,subtitle,slug,publish_at,categories(name,slug),authors(name),media(path,alt,credit),is_breaking,is_featured")
       .eq("status", "published")
-      .lte("publish_at", new Date().toISOString())
+      .lte("publish_at", now)
       .order("publish_at", { ascending: false })
       .limit(10),
     db.from("categories").select("name,slug").order("position"),
+    db.from("articles")
+      .select("id,headline,slug,publish_at,categories(name,slug)")
+      .eq("status", "published")
+      .eq("is_breaking", true)
+      .lte("publish_at", now)
+      .order("publish_at", { ascending: false })
+      .limit(3),
+    db.from("articles")
+      .select("id,headline,subtitle,slug,publish_at,categories(name,slug)")
+      .eq("status", "published")
+      .eq("is_featured", true)
+      .lte("publish_at", now)
+      .order("publish_at", { ascending: false })
+      .limit(3),
   ]);
   const categories = categoryRows?.length
     ? categoryRows.map((category) => [category.name, category.slug] as [string, string])
@@ -67,6 +82,21 @@ export default async function Home() {
           <strong style={{ display: "block", font: "bold 19px Georgia,serif", marginTop: 7 }}>On Point. Always.</strong>
         </div>
       </section>
+
+      {!!breakingStories?.length && (
+        <section className="breaking-news" aria-label="Breaking news">
+          <div className="breaking-label"><span aria-hidden="true" className="breaking-pulse" /> BREAKING NEWS</div>
+          <div className="breaking-headlines">
+            {breakingStories.map((story: any) => (
+              <Link key={story.id} href={"/article/" + story.slug}>
+                <span>{(story.categories as any)?.name || "NEWS"}</span>
+                {story.headline}
+                <b aria-hidden="true">→</b>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {lead ? (
         <section className="lead-story" aria-label="Latest lead story" style={{ display: "grid", gridTemplateColumns: "1.35fr 1fr", gap: 34, padding: "30px 0 36px", borderBottom: "1px solid #dce1e7" }}>
@@ -129,6 +159,25 @@ export default async function Home() {
           <p style={{ color: "#657184", fontSize: 13, lineHeight: 1.7, padding: "15px 0" }}>{lead ? "More reporting is on the way. Explore a topic below in the meantime." : "No stories have been published yet. Explore a topic below while our newsroom prepares its first reports."}</p>
         )}
       </section>
+
+      {!!featuredStories?.length && (
+        <section className="featured-section" aria-label="Editor's picks">
+          <div className="featured-heading">
+            <div><span>SELECTED BY OUR EDITORS</span><h2>Editor's picks</h2></div>
+            <span className="featured-note">REPORTING WORTH YOUR TIME</span>
+          </div>
+          <div className="featured-grid">
+            {featuredStories.map((story: any) => (
+              <article key={story.id}>
+                <span>{(story.categories as any)?.name || "NEWS"}</span>
+                <h3><Link href={"/article/" + story.slug}>{story.headline}</Link></h3>
+                {story.subtitle && <p>{story.subtitle}</p>}
+                <Link className="featured-read" href={"/article/" + story.slug}>READ THE STORY →</Link>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="coverage-section" style={{ padding: "30px 0 38px", borderTop: "1px solid #dce1e7" }}>
         <span style={{ color: "#c92332", fontSize: 10, fontWeight: 900, letterSpacing: ".16em" }}>FOLLOW THE STORY</span>
