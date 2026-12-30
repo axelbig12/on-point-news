@@ -15,7 +15,7 @@ export default function ArticleViewTracker({ articleId }: { articleId: string })
       return;
     }
 
-    let supabase;
+    let supabase: ReturnType<typeof createBrowserClient>;
     try {
       supabase = createBrowserClient(supabaseUrl, supabaseKey);
     } catch (error) {
