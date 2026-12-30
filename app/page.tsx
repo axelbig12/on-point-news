@@ -4,7 +4,7 @@ import { publicDb } from "@/lib/supabase/public";
 
 export const revalidate = 60;
 
-const categories = [
+const defaultCategories = [
   ["World", "world"], ["U.S.", "us"], ["Politics", "politics"],
   ["Business", "business"], ["Technology", "technology"], ["Health", "health"],
   ["Sports", "sports"], ["Entertainment", "entertainment"], ["Lifestyle", "lifestyle"],
@@ -19,13 +19,18 @@ function storyDate(value: string) {
 
 export default async function Home() {
   const db = publicDb();
-  const { data: stories } = await db
-    .from("articles")
-    .select("id,headline,subtitle,slug,publish_at,categories(name,slug),authors(name),media(path,alt,credit)")
-    .eq("status", "published")
-    .lte("publish_at", new Date().toISOString())
-    .order("publish_at", { ascending: false })
-    .limit(10);
+  const [{ data: stories }, { data: categoryRows }] = await Promise.all([
+    db.from("articles")
+      .select("id,headline,subtitle,slug,publish_at,categories(name,slug),authors(name),media(path,alt,credit)")
+      .eq("status", "published")
+      .lte("publish_at", new Date().toISOString())
+      .order("publish_at", { ascending: false })
+      .limit(10),
+    db.from("categories").select("name,slug").order("position"),
+  ]);
+  const categories = categoryRows?.length
+    ? categoryRows.map((category) => [category.name, category.slug] as [string, string])
+    : defaultCategories;
 
   const lead = stories?.[0];
   const moreStories = stories?.slice(1) ?? [];
