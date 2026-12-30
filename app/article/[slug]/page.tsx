@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function Article({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const db = await serverDb();
+  const db = publicDb();
   const { data: a } = await db.from("articles")
     .select("id,headline,subtitle,body,publish_at,updated_at,slug,category_id,categories(name,slug),authors(name),sources(name,url),media(path,alt,caption,credit)")
     .eq("slug", slug).eq("status", "published").lte("publish_at", new Date().toISOString()).maybeSingle();
@@ -98,6 +98,7 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
         <a href={`https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`} target="_blank" rel="noreferrer" style={{ background:"#101f33", color:"#fff", padding:"10px 14px", borderRadius:5, textDecoration:"none", fontSize:13, fontWeight:700 }}>Facebook</a>
         <a href={`https://twitter.com/intent/tweet?url=${shareUrl}&text=${shareTitle}`} target="_blank" rel="noreferrer" style={{ background:"#101f33", color:"#fff", padding:"10px 14px", borderRadius:5, textDecoration:"none", fontSize:13, fontWeight:700 }}>X</a>
         <a href={`https://wa.me/?text=${shareTitle}%20${shareUrl}`} target="_blank" rel="noreferrer" style={{ background:"#101f33", color:"#fff", padding:"10px 14px", borderRadius:5, textDecoration:"none", fontSize:13, fontWeight:700 }}>WhatsApp</a>
+        <a href={`https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}`} target="_blank" rel="noreferrer" style={{ background:"#101f33", color:"#fff", padding:"10px 14px", borderRadius:5, textDecoration:"none", fontSize:13, fontWeight:700 }}>LinkedIn</a>
         <a href={`mailto:?subject=${shareTitle}&body=${shareUrl}`} style={{ background:"#101f33", color:"#fff", padding:"10px 14px", borderRadius:5, textDecoration:"none", fontSize:13, fontWeight:700 }}>Email</a>
       </div>
     </section>
