@@ -28,7 +28,7 @@ export async function saveDraft(form:FormData) {
   const {data:existing,error:lookupError}=await db.from("articles").select("status,slug").eq("id",id).maybeSingle();
   if(lookupError) fail(id,lookupError.message);
   if(!existing) fail(id,"This article could not be found.");
-  const nextStatus=existing.status==="published"?"published":"draft";
+  const nextStatus=existing?.status==="published"?"published":"draft";
   const {error}=await db.from("articles").update({headline,body,category_id,image_id,subtitle:val(form,"subtitle")||null,status:nextStatus}).eq("id",id);
   if(error) fail(id,error.message);
   if(image_id){const {error:mediaError}=await db.from("media").update({alt:val(form,"image_alt"),caption:val(form,"image_caption")||null,credit:val(form,"image_credit")}).eq("id",image_id);if(mediaError) fail(id,mediaError.message);}
