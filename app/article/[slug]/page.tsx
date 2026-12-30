@@ -43,7 +43,7 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
   const { slug } = await params;
   const db = publicDb();
   const { data: a } = await db.from("articles")
-    .select("id,headline,subtitle,body,publish_at,updated_at,slug,category_id,categories(name,slug),authors(name),sources(name,url),media(path,alt,caption,credit)")
+    .select("id,headline,subtitle,seo_description,body,publish_at,updated_at,slug,category_id,categories(name,slug),authors(name),sources(name,url),media(path,alt,caption,credit)")
     .eq("slug", slug).eq("status", "published").lte("publish_at", new Date().toISOString()).maybeSingle();
   if (!a) notFound();
   const media = a.media as any;
@@ -68,7 +68,7 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
     "@context": "https://schema.org",
     "@type": "NewsArticle",
     headline: a.headline,
-    description: a.subtitle || a.headline,
+    description: a.seo_description || a.subtitle || a.headline,
     ...(articleImage ? { image: [articleImage] } : {}),
     datePublished: a.publish_at,
     dateModified: a.updated_at && new Date(a.updated_at).getTime() > new Date(a.publish_at).getTime() ? a.updated_at : a.publish_at,
