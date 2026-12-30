@@ -13,7 +13,7 @@ create or replace function public.subscribe_newsletter(
 returns boolean
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare
   normalized_email text := lower(trim(coalesce(p_email, '')));
