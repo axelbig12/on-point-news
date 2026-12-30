@@ -51,16 +51,16 @@ export default function ArticleViewTracker({ articleId }: { articleId: string })
     }
 
     const record = (event_type: AnalyticsEvent) => {
-      void supabase
-        .from("article_analytics_events")
-        .insert({
-          article_id: articleId,
-          session_id: sessionId,
-          event_type,
-          device_type,
-          referrer,
-        })
-        .then(({ error }) => {
+      void (async () => {
+        try {
+          const { error } = await supabase.from("article_analytics_events").insert({
+            article_id: articleId,
+            session_id: sessionId,
+            event_type,
+            device_type,
+            referrer,
+          });
+
           if (error) {
             console.error("[On Point News analytics] Event insert failed.", {
               event_type,
@@ -68,13 +68,13 @@ export default function ArticleViewTracker({ articleId }: { articleId: string })
               message: error.message,
             });
           }
-        })
-        .catch((error: unknown) => {
+        } catch (error) {
           console.error("[On Point News analytics] Event request failed.", {
             event_type,
             error,
           });
-        });
+        }
+      })();
     };
 
     record("page_view");
