@@ -112,7 +112,7 @@ export async function deletePublishedArticle(form:FormData) {
 
 export async function createCategory(form:FormData) {
   const {db}=await requireAdmin();
-  const name=val(form,"name").replace(/\\s+/g," ");
+  const name=val(form,"name").replace(/\s+/g," ");
   const rawParent=val(form,"parent_id");
   const parent_id=rawParent?Number(rawParent):null;
   if(!name || name.length>40) redirect("/admin/categories?error=Enter+a+category+name+of+40+characters+or+less");
@@ -121,9 +121,11 @@ export async function createCategory(form:FormData) {
     const {data:parent,error:parentError}=await db.from("categories").select("id,parent_id").eq("id",parent_id).maybeSingle();
     if(parentError || !parent || parent.parent_id!==null) redirect("/admin/categories?error=Choose+a+top-level+parent+category");
   }
-  const slug=name.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
+  const slug=name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
   if(!slug) redirect("/admin/categories?error=That+name+cannot+be+used+as+a+URL");
-  let positionQuery=db.from("categories").select("position");\n  positionQuery=parent_id===null?positionQuery.is("parent_id",null):positionQuery.eq("parent_id",parent_id);\n  const {data:last,error:positionError}=await positionQuery.order("position",{ascending:false}).limit(1).maybeSingle();
+  let positionQuery=db.from("categories").select("position");
+  positionQuery=parent_id===null?positionQuery.is("parent_id",null):positionQuery.eq("parent_id",parent_id);
+  const {data:last,error:positionError}=await positionQuery.order("position",{ascending:false}).limit(1).maybeSingle();
   if(positionError) redirect("/admin/categories?error="+encodeURIComponent(positionError.message));
   const {error}=await db.from("categories").insert({name,slug,position:(last?.position??0)+1,parent_id});
   if(error) redirect("/admin/categories?error="+encodeURIComponent(error.message));
