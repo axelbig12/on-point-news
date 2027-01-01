@@ -40,6 +40,7 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
   const [message, setMessage] = useState("");
 
   async function useExisting(mediaId: string) {
+    if (readOnly) { setMessage("Preview mode: image attachments are disabled."); return; }
     if (!articleId) return;
     setBusy(true);
     setMessage("");
@@ -61,6 +62,7 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
   }
 
   async function upload(file?: File) {
+    if (readOnly) { setMessage("Preview mode: uploads are disabled."); return; }
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setMessage("Please choose a JPG, PNG, or WebP image.");
@@ -117,10 +119,11 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
   return (
     <section style={{ border: "1px solid #dce1e7", borderRadius: 6, padding: 16, display: "grid", gap: 12 }}>
       <input type="hidden" name="image_id" value={imageId || ""} />
+      {readOnly && <p role="note" style={{margin:0,padding:10,background:"#fff7e6",color:"#805400",borderRadius:4,fontSize:12}}>Preview mode — image uploads and attachments are disabled.</p> }
       {articleId && availableMedia.length > 0 && (
         <div style={{ display: "grid", gap: 10 }}>
-          <strong style={{ color: "#101f33" }}>Previously uploaded images not attached to an article</strong>
-          <p style={{ margin: 0, color: "#657184", fontSize: 13 }}>Choose the matching photo below to reconnect an earlier upload. Preview each image before selecting it.</p>
+          <strong style={{ color: "#101f33" }}>Suggested images for this story</strong>
+          <p style={{ margin: 0, color: "#657184", fontSize: 13 }}>Only a few existing photos with descriptions matching this article are shown here. The full media library stays separate.</p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 10 }}>
             {availableMedia.map((media) => (
               <div key={media.id} style={{ border: "1px solid #dce1e7", borderRadius: 5, padding: 8, display: "grid", gap: 7 }}>
