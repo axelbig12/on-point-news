@@ -3,13 +3,13 @@ import { requireAdmin } from "@/lib/supabase/server";
 import AdminImageUpload from "@/components/admin-image-upload";
 import { saveMediaDetails } from "./actions";
 
-type MediaRow = { id: string; path: string; alt: string | null; caption: string | null; credit: string | null; license: string | null };
+type MediaRow = { id: string; path: string; alt: string | null; description: string | null; caption: string | null; credit: string | null; license: string | null };
 
 export default async function MediaLibrary({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const params = await searchParams;
   const { db } = await requireAdmin();
   const [{ data: media, error: mediaError }, { data: articles, error: articleError }] = await Promise.all([
-    db.from("media").select("id,path,alt,caption,credit,license").order("id", { ascending: false }),
+    db.from("media").select("id,path,alt,description,caption,credit,license").order("id", { ascending: false }),
     db.from("articles").select("id,headline,status,image_id").not("image_id", "is", null),
   ]);
   const linked = new Map<string, { headline: string; status: string }[]>();
@@ -58,6 +58,7 @@ export default async function MediaLibrary({ searchParams }: { searchParams: Pro
             </div>
             <form action={saveMediaDetails} style={{ display: "grid", gap: 9 }}>
               <input type="hidden" name="image_id" value={item.id} />
+              <label style={label}>Description<input name="image_description" defaultValue={item.description || ""} placeholder="What the photo depicts; note if illustrative" style={field} /></label>
               <label style={label}>Alt text<input name="image_alt" defaultValue={item.alt || ""} required placeholder="Describe the visible image" style={field} /></label>
               <label style={label}>Caption<input name="image_caption" defaultValue={item.caption || ""} placeholder="Optional caption" style={field} /></label>
               <label style={label}>Photo credit<input name="image_credit" defaultValue={item.credit || ""} required placeholder="Photographer or source" style={field} /></label>
