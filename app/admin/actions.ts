@@ -2,6 +2,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/supabase/server";
+import { submitIndexNowUrls } from "@/lib/indexnow";
+
+const siteUrl = "https://on-point-news-7lei.vercel.app";
 
 const val=(f:FormData,k:string)=>String(f.get(k)||"").trim();
 const fail=(id:string,msg:string):never=>redirect("/admin/"+id+"?error="+encodeURIComponent(msg));
@@ -23,11 +26,12 @@ export async function createDraft(form:FormData) {
 export async function attachArticleImage(articleId:string,imageId:string) {
   const {db}=await requireAdmin();
   if(!articleId || !imageId) throw new Error("Missing article or image ID.");
-  const {data:article,error}=await db.from("articles").update({image_id:imageId}).eq("id",articleId).select("slug").maybeSingle();
+  const {data:article,error}=await db.from("articles").update({image_id:imageId}).eq("id",articleId).select("slug,status").maybeSingle();
   if(error) throw new Error(error.message);
   if(!article) throw new Error("Article not found or you do not have permission to update it.");
   revalidatePath("/");
   if(article.slug) revalidatePath("/article/"+article.slug);
+  if(article.status === "published" && article.slug) await submitIndexNowUrls([`${siteUrl}/article/${article.slug}`]);
 }
 
 export async function attachExistingArticleImage(articleId:string,imageId:string) {
@@ -36,11 +40,12 @@ export async function attachExistingArticleImage(articleId:string,imageId:string
   const {data:media,error:mediaError}=await db.from("media").select("id,path,alt,caption,credit").eq("id",imageId).maybeSingle();
   if(mediaError) throw new Error(mediaError.message);
   if(!media) throw new Error("Image not found.");
-  const {data:article,error}=await db.from("articles").update({image_id:imageId}).eq("id",articleId).select("slug").maybeSingle();
+  const {data:article,error}=await db.from("articles").update({image_id:imageId}).eq("id",articleId).select("slug,status").maybeSingle();
   if(error) throw new Error(error.message);
   if(!article) throw new Error("Article not found or you do not have permission to update it.");
   revalidatePath("/");
   if(article.slug) revalidatePath("/article/"+article.slug);
+  if(article.status === "published" && article.slug) await submitIndexNowUrls([`${siteUrl}/article/${article.slug}`]);
   return media;
 }
 
@@ -58,6 +63,7 @@ export async function saveDraft(form:FormData) {
   if(image_id){const {error:mediaError}=await db.from("media").update({alt:val(form,"image_alt"),caption:val(form,"image_caption")||null,credit:val(form,"image_credit")}).eq("id",image_id);if(mediaError) fail(id,mediaError.message);}
   revalidatePath("/");
   if(existing?.slug) revalidatePath("/article/"+existing.slug);
+  if(existing?.status === "published" && existing.slug) await submitIndexNowUrls([`${siteUrl}/article/${existing.slug}`]);
   redirect("/admin/"+id+"?saved=1");
 }
 
@@ -72,9 +78,13 @@ export async function publishArticle(form:FormData) {
   if(sourceAdd) fail(id,sourceAdd.message);
   const approval=await db.from("articles").update({status:"approved",approved_by:user.id,approved_at:new Date().toISOString()}).eq("id",id);
   if(approval.error) fail(id,approval.error.message);
-  const published=await db.from("articles").update({status:"published",publish_at:new Date().toISOString()}).eq("id",id);
+  const published=await db.from("articles").update({status:"published",publish_at:new Date().toISOString()}).eq("id",id).select("slug").maybeSingle();
   if(published.error) fail(id,published.error.message);
   revalidatePath("/");
+  if(published.data?.slug) {
+    revalidatePath("/article/"+published.data.slug);
+    await submitIndexNowUrls([`${siteUrl}/article/${published.data.slug}`]);
+  }
   redirect("/admin?published=1");
 }
 
@@ -92,7 +102,10 @@ export async function deletePublishedArticle(form:FormData) {
   if(!deleted) fail(id,"Article was not deleted. Check your admin permissions and try again.");
   revalidatePath("/");
   revalidatePath("/admin");
-  if(article.slug) revalidatePath("/article/"+article.slug);
+  if(article.slug) {
+    revalidatePath("/article/"+article.slug);
+    await submitIndexNowUrls([`${siteUrl}/article/${article.slug}`]);
+  }
   redirect("/admin?deleted=1");
 }
 
