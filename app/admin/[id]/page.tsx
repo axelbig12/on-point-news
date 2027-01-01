@@ -14,7 +14,8 @@ export default async function EditArticle({params,searchParams}:{params:Promise<
     db.from("articles").select("id,headline,subtitle,body,category_id,status,image_id,is_breaking,is_featured,media(path,alt,description,caption,credit)").eq("id",id).maybeSingle(),
     db.from("categories").select("id,name,parent_id").order("position"),
     db.from("media").select("id,path,alt,description,caption,credit,license").limit(100),
-    db.from("articles").select("image_id").not("image_id","is",null)
+    db.from("articles").select("image_id").not("image_id","is",null),
+    db.from("article_media").select("id,asset_type,placement,sort_order,paragraph_index,external_url,caption,media(id,path,alt,caption,description,credit)").eq("article_id",id).order("sort_order")
   ]);
   if(!article) notFound();
   const {data:recipeRow}=await db.from("articles").select("recipe_data").eq("id",id).maybeSingle();
