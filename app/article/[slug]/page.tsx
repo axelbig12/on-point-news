@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const imagePath = (story.media as any)?.path;
   const imageUrl = imagePath
     ? (imagePath.startsWith("http") ? imagePath : new URL(imagePath, siteUrl).toString())
-    : `${siteUrl}/opengraph-image`;
+    : `${siteUrl}/article/${story.slug}/opengraph-image`;
   return {
     title: { absolute: title },
     description,
