@@ -66,7 +66,7 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
     : { data: [] };
   const shareUrl = encodeURIComponent(articleUrl);
   const shareTitle = encodeURIComponent(a.headline);
-  const articleImage = media?.path ? (media.path.startsWith("http") ? media.path : new URL(media.path, siteUrl).toString()) : undefined;
+  const articleImage = media?.path ? (media.path.startsWith("http") ? media.path : new URL(media.path, siteUrl).toString()) : `${siteUrl}/article/${a.slug}/opengraph-image`;
   const articleStructuredData = {
     "@context": "https://schema.org",
     "@type": "NewsArticle",
@@ -96,7 +96,7 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
     {a.subtitle && <p style={{ fontSize:21, lineHeight:1.5, color:"#657184" }}>{a.subtitle}</p>}
     <p className="article-byline" style={{ fontSize:12, color:"#657184", borderBottom:"1px solid #dce1e7", paddingBottom:18 }}>{author?.name || "On Point News"} · {new Date(a.publish_at).toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric" })} · {readingMinutes} min read</p>
     {media?.path && <figure style={{ margin:"28px 0" }}><Image src={media.path} alt={media.alt || a.headline} width={1200} height={800} priority sizes="(max-width: 820px) 100vw, 820px" style={{ width:"100%", height:"auto", maxHeight:560, objectFit:"cover" }} />{(media.caption || media.credit) && <figcaption style={{ fontSize:12, color:"#657184", marginTop:8 }}>{media.caption}{media.credit ? ` · Photo: ${media.credit}` : ""}</figcaption>}</figure>}
-    <div className="article-body">{a.body}</div>
+    <div className="article-body">{a.body.split(/\r?\n\s*\r?\n/).filter((paragraph) => paragraph.trim()).map((paragraph, index) => <p key={index}>{paragraph.trim()}</p>)}</div>
     <section aria-label="Share this article" style={{ marginTop:34, padding:"20px 0", borderTop:"1px solid #dce1e7", borderBottom:"1px solid #dce1e7" }}>
       <h2 style={{ font:"bold 17px Arial,sans-serif", margin:"0 0 12px" }}>Share this story</h2>
       <div style={{ display:"flex", flexWrap:"wrap", gap:10 }}>
