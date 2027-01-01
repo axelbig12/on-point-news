@@ -36,11 +36,14 @@ Every website/code change must be reviewed on a Vercel Preview Deployment before
 
 ## Current release candidate — Story Desk and media workflow
 
-- [x] Fix the original nullable article lookup and repair preview-only formatting issues.\n- [ ] Pass fresh CI typecheck and Vercel production-build validation.
+- [x] Fix the original nullable article lookup and repair preview-only formatting issues.
+- [ ] Pass fresh CI typecheck and Vercel production-build validation.
 - [x] Add preview read-only guards to admin server actions and disable normal article/media write controls in preview UI.
-- [ ] Apply the additive article-media migration only after production-release approval, or establish an isolated staging database for functional preview testing.\n- [ ] Verify the preview build and manually confirm attempted UI writes are rejected before inviting owner review.
+- [ ] Apply the additive article-media migration only after production-release approval, or establish an isolated staging database for functional preview testing.
+- [ ] Verify the preview build and manually confirm attempted UI writes are rejected before inviting owner review.
 - [x] Story Desk: show featured + supporting image counts and video counts; provide a Review & approve shortcut that opens the existing editorial checklist (approval still does not publish).
-- [x] Add an article-specific media studio and show only a small set of text-matched, unassigned image suggestions for the current story.\n- [x] Add supporting-image uploads, inline placement after a selected paragraph, and gallery placement with horizontal scroll-snap carousel.
+- [x] Add an article-specific media studio and show only a small set of text-matched, unassigned image suggestions for the current story.
+- [x] Add supporting-image uploads, inline placement after a selected paragraph, and gallery placement with horizontal scroll-snap carousel.
 - [x] Support multiple inline images, paragraph placement, per-placement reordering, removal, and gallery/carousel presentation.
 - [x] Support YouTube/Vimeo video links and responsive embeds. Video files are not uploaded; the current Supabase bucket is image-only and capped at 4 MB.
 - [ ] Validate the preview on desktop and mobile.
