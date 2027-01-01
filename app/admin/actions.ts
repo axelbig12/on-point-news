@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/supabase/server";
+import { assertAdminWritesAllowed, requireAdmin } from "@/lib/supabase/server";
 import { submitIndexNowUrls } from "@/lib/indexnow";
 
 const siteUrl = "https://on-point-news-7lei.vercel.app";
@@ -33,6 +33,7 @@ function recipeDataFromForm(form:FormData) {
 
 export async function createDraft(form:FormData) {
   const {db,user}=await requireAdmin();
+  assertAdminWritesAllowed();
   const headline=val(form,"headline"), body=val(form,"body"), category_id=Number(val(form,"category_id")), image_id=val(form,"image_id")||null, is_breaking=form.has("is_breaking"), is_featured=form.has("is_featured"), recipe_data=recipeDataFromForm(form);
   if(!headline||!body||!category_id) redirect("/admin/new?error=Complete+all+required+fields");
   const slug=headline.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,70)+"-"+crypto.randomUUID().slice(0,6);
@@ -47,6 +48,7 @@ export async function createDraft(form:FormData) {
 
 export async function attachArticleImage(articleId:string,imageId:string) {
   const {db}=await requireAdmin();
+  assertAdminWritesAllowed();
   if(!articleId || !imageId) throw new Error("Missing article or image ID.");
   const {data:article,error}=await db.from("articles").update({image_id:imageId}).eq("id",articleId).select("slug,status").maybeSingle();
   if(error) throw new Error(error.message);
@@ -58,6 +60,7 @@ export async function attachArticleImage(articleId:string,imageId:string) {
 
 export async function attachExistingArticleImage(articleId:string,imageId:string) {
   const {db}=await requireAdmin();
+  assertAdminWritesAllowed();
   if(!articleId || !imageId) throw new Error("Missing article or image ID.");
   const {data:media,error:mediaError}=await db.from("media").select("id,path,alt,description,caption,credit").eq("id",imageId).maybeSingle();
   if(mediaError) throw new Error(mediaError.message);
@@ -73,6 +76,7 @@ export async function attachExistingArticleImage(articleId:string,imageId:string
 
 export async function saveDraft(form:FormData) {
   const {db}=await requireAdmin();
+  assertAdminWritesAllowed();
   const id=val(form,"id");
   const headline=val(form,"headline"), body=val(form,"body"), category_id=Number(val(form,"category_id")), image_id=val(form,"image_id")||null, recipe_data=recipeDataFromForm(form);
   if(!headline||!body||!category_id) fail(id,"Headline, category and story are required.");
@@ -93,6 +97,7 @@ export async function saveDraft(form:FormData) {
 
 export async function approveArticle(form:FormData) {
   const {db,user}=await requireAdmin();
+  assertAdminWritesAllowed();
   const id=val(form,"id"), sources=val(form,"sources").split("\n").map(x=>x.trim()).filter(Boolean);
   if(!form.has("check_sources")||!form.has("check_facts")||!form.has("check_rights")||!sources.length) fail(id,"Complete all checks and add at least one source before approval.");
   const {data:article,error:lookupError}=await db.from("articles").select("status").eq("id",id).maybeSingle();
@@ -111,6 +116,7 @@ export async function approveArticle(form:FormData) {
 
 export async function publishArticle(form:FormData) {
   const {db}=await requireAdmin();
+  assertAdminWritesAllowed();
   const id=val(form,"id");
   const {data:article,error:lookupError}=await db.from("articles").select("status,slug,approved_by").eq("id",id).maybeSingle();
   if(lookupError) fail(id,lookupError.message);
@@ -129,6 +135,7 @@ export async function publishArticle(form:FormData) {
 
 export async function deletePublishedArticle(form:FormData) {
   const {db}=await requireAdmin();
+  assertAdminWritesAllowed();
   const id=val(form,"id");
   if(!id) redirect("/admin?error=Missing+article+ID");
   const {data:article,error:lookupError}=await db.from("articles").select("id,slug,status").eq("id",id).maybeSingle();
@@ -149,6 +156,7 @@ export async function deletePublishedArticle(form:FormData) {
 
 export async function createCategory(form:FormData) {
   const {db}=await requireAdmin();
+  assertAdminWritesAllowed();
   const name=val(form,"name").replace(/\s+/g," ");
   const rawParent=val(form,"parent_id");
   const parent_id=rawParent?Number(rawParent):null;
