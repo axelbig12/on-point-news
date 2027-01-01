@@ -4,8 +4,32 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { publicDb } from "@/lib/supabase/public";
 import ArticleViewTracker from "@/components/article-view-tracker";
+import RecipeCard from "@/components/recipe-card";
 
 const siteUrl = "https://on-point-news-7lei.vercel.app";
+
+function schemaDuration(value?: string) {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (/^P(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?$/i.test(trimmed)) return trimmed;
+  const units: Record<string, string> = {
+    d: "D", day: "D", days: "D",
+    h: "H", hr: "H", hrs: "H", hour: "H", hours: "H",
+    m: "M", min: "M", mins: "M", minute: "M", minutes: "M",
+    s: "S", sec: "S", secs: "S", second: "S", seconds: "S",
+  };
+  const matches = [...trimmed.matchAll(/(\\d+(?:\\.\\d+)?)\\s*(days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\\b/gi)];
+  if (!matches.length) return undefined;
+  let datePart = "";
+  let timePart = "";
+  for (const match of matches) {
+    const unit = units[match[2].toLowerCase()];
+    const valueText = Number(match[1]).toString();
+    if (unit === "D") datePart += valueText + "D";
+    else timePart += valueText + unit;
+  }
+  return "P" + datePart + (timePart ? "T" + timePart : "");
+}
 
 export const revalidate = 120;
 
@@ -18,7 +42,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!story) return { title: "Story not found", robots: { index: false, follow: false } };
   const title = story.seo_title || `${story.headline} | On Point News`;
   const description = story.seo_description || story.subtitle || story.headline;
-  const imagePath = (story.media as any)?.path;
+  const metadataMedia = Array.isArray(story.media) ? story.media[0] : story.media;
+  const imagePath = (metadataMedia as any)?.path;
   const imageUrl = imagePath
     ? (imagePath.startsWith("http") ? imagePath : new URL(imagePath, siteUrl).toString())
     : `${siteUrl}/article/${story.slug}/opengraph-image`;
@@ -49,9 +74,9 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
     .select("id,headline,subtitle,seo_description,body,publish_at,updated_at,slug,category_id,categories(name,slug),authors(name),sources(name,url),media(path,alt,caption,credit)")
     .eq("slug", slug).eq("status", "published").lte("publish_at", new Date().toISOString()).maybeSingle();
   if (!a) notFound();
-  const media = a.media as any;
-  const category = a.categories as any;
-  const author = a.authors as any;
+  const media = (Array.isArray(a.media) ? a.media[0] : a.media) as any;
+  const category = (Array.isArray(a.categories) ? a.categories[0] : a.categories) as any;
+  const author = (Array.isArray(a.authors) ? a.authors[0] : a.authors) as any;
   const articleUrl = `${siteUrl}/article/${a.slug}`;
   const readingMinutes = Math.max(1, Math.ceil(a.body.trim().split(/\s+/).filter(Boolean).length / 220));
   const { data: relatedStories } = a.category_id
@@ -67,7 +92,26 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
   const shareUrl = encodeURIComponent(articleUrl);
   const shareTitle = encodeURIComponent(a.headline);
   const articleImage = media?.path ? (media.path.startsWith("http") ? media.path : new URL(media.path, siteUrl).toString()) : `${siteUrl}/article/${a.slug}/opengraph-image`;
-  const articleStructuredData = {
+  const { data: recipeRow } = category?.slug === "food-recipes" || category?.slug === "food-drinks"
+    ? await db.from("articles").select("recipe_data").eq("id", a.id).maybeSingle()
+    : { data: null };
+  const recipe = (recipeRow as any)?.recipe_data;
+  const articleStructuredData = recipe ? {
+    "@context": "https://schema.org",
+    "@type": "Recipe",
+    name: a.headline,
+    description: a.seo_description || a.subtitle || a.headline,
+    author: { "@type": "Organization", name: author?.name || "On Point News" },
+    datePublished: a.publish_at,
+    ...(articleImage ? { image: [articleImage] } : {}),
+    ...(schemaDuration(recipe.prep_time) ? { prepTime: schemaDuration(recipe.prep_time) } : {}),
+    ...(schemaDuration(recipe.cook_time) ? { cookTime: schemaDuration(recipe.cook_time) } : {}),
+    ...(schemaDuration(recipe.total_time) ? { totalTime: schemaDuration(recipe.total_time) } : {}),
+    ...(recipe.yield ? { recipeYield: recipe.yield } : {}),
+    ...(recipe.ingredients?.length ? { recipeIngredient: recipe.ingredients.map((x:any)=>[x.amount??x.quantity,x.unit,x.name].filter(Boolean).join(" ")) } : {}),
+    ...(recipe.directions?.length ? { recipeInstructions: recipe.directions.map((text:string)=>({ "@type":"HowToStep", text })) } : {}),
+    ...(recipe.nutrition ? { nutrition: { "@type":"NutritionInformation", description: recipe.nutrition } } : {}),
+  } : {
     "@context": "https://schema.org",
     "@type": "NewsArticle",
     headline: a.headline,

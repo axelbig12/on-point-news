@@ -28,7 +28,7 @@ export default async function Home() {
       .lte("publish_at", now)
       .order("publish_at", { ascending: false })
       .limit(10),
-    db.from("categories").select("name,slug").order("position"),
+    db.from("categories").select("name,slug,parent_id").order("position"),
     db.from("articles")
       .select("id,headline,slug,publish_at,categories(name,slug)")
       .eq("status", "published")
@@ -45,7 +45,7 @@ export default async function Home() {
       .limit(3),
   ]);
   const categories = categoryRows?.length
-    ? categoryRows.map((category) => [category.name, category.slug] as [string, string])
+    ? categoryRows.filter((category) => !category.parent_id).map((category) => [category.name, category.slug] as [string, string])
     : defaultCategories;
 
   const lead = stories?.[0];
@@ -68,7 +68,10 @@ export default async function Home() {
 
       <nav className="category-nav" aria-label="News categories" style={{ display: "flex", justifyContent: "center", gap: 21, flexWrap: "wrap", padding: "15px 0", borderTop: "3px solid #101f33", borderBottom: "1px solid #dce1e7" }}>
         {categories.map(([name, slug]) => (
-          <Link key={slug} href={"/category/" + slug} style={{ fontSize: 11, fontWeight: 800, color: "#101f33", textDecoration: "none" }}>{name.toUpperCase()}</Link>
+          <div key={slug} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Link href={"/category/" + slug} style={{ fontSize: 11, fontWeight: 800, color: "#101f33", textDecoration: "none" }}>{name.toUpperCase()}</Link>
+            {slug === "lifestyle" && <Link href="/category/food" style={{ fontSize: 10, fontWeight: 900, color: "#c92332", textDecoration: "none", borderLeft: "1px solid #dce1e7", paddingLeft: 8 }}>FOOD ↗</Link>}
+          </div>
         ))}
       </nav>
 
