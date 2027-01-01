@@ -12,10 +12,10 @@ const siteUrl = "https://on-point-news-7lei.vercel.app";
 function videoEmbedUrl(value: string) {
   try {
     const url = new URL(value);
-    const host = url.hostname.toLowerCase().replace(/^www\\./, "");
+    const host = url.hostname.toLowerCase().replace(/^www\./, "");
     if (host === "youtu.be") return "https://www.youtube-nocookie.com/embed/" + url.pathname.slice(1);
     if (host === "youtube.com" || host === "m.youtube.com") {
-      const id = url.searchParams.get("v") || url.pathname.match(/\\/embed\\/([^/]+)/)?.[1];
+      const id = url.searchParams.get("v") || url.pathname.match(/\/embed\/([^/]+)/)?.[1];
       return id ? "https://www.youtube-nocookie.com/embed/" + id : null;
     }
     if (host === "vimeo.com") {
@@ -36,7 +36,7 @@ function schemaDuration(value?: string) {
     m: "M", min: "M", mins: "M", minute: "M", minutes: "M",
     s: "S", sec: "S", secs: "S", second: "S", seconds: "S",
   };
-  const matches = [...trimmed.matchAll(/(\\d+(?:\\.\\d+)?)\\s*(days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\\b/gi)];
+  const matches = [...trimmed.matchAll(/(\\d+(?:\.\\d+)?)\\s*(days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\\b/gi)];
   if (!matches.length) return undefined;
   let datePart = "";
   let timePart = "";
