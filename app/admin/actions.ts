@@ -9,14 +9,37 @@ const siteUrl = "https://on-point-news-7lei.vercel.app";
 const val=(f:FormData,k:string)=>String(f.get(k)||"").trim();
 const fail=(id:string,msg:string):never=>redirect("/admin/"+id+"?error="+encodeURIComponent(msg));
 
+function recipeDataFromForm(form:FormData) {
+  if (!form.has("recipe_enabled")) return null;
+  const lines=(key:string)=>val(form,key).split("\\n").map(x=>x.trim()).filter(Boolean);
+  const ingredients=lines("recipe_ingredients").map(line=>{
+    const [rawAmount,unit,...rest]=line.split("|").map(x=>x.trim());
+    const name=rest.join(" | ");
+    const amount=rawAmount ? Number(rawAmount) : NaN;
+    return { ...(Number.isFinite(amount)?{amount}:{quantity:rawAmount}), ...(unit?{unit}:{}), name:name||unit||rawAmount };
+  }).filter(x=>x.name);
+  const directions=lines("recipe_directions");
+  return {
+    prep_time:val(form,"recipe_prep_time")||undefined,
+    cook_time:val(form,"recipe_cook_time")||undefined,
+    total_time:val(form,"recipe_total_time")||undefined,
+    servings:Number(val(form,"recipe_servings"))||undefined,
+    yield:val(form,"recipe_yield")||undefined,
+    ingredients,directions,
+    notes:val(form,"recipe_notes")||undefined,
+    nutrition:val(form,"recipe_nutrition")||undefined
+  };
+}
+
+
 export async function createDraft(form:FormData) {
   const {db,user}=await requireAdmin();
-  const headline=val(form,"headline"), body=val(form,"body"), category_id=Number(val(form,"category_id")), image_id=val(form,"image_id")||null, is_breaking=form.has("is_breaking"), is_featured=form.has("is_featured");
+  const headline=val(form,"headline"), body=val(form,"body"), category_id=Number(val(form,"category_id")), image_id=val(form,"image_id")||null, is_breaking=form.has("is_breaking"), is_featured=form.has("is_featured"), recipe_data=recipeDataFromForm(form);
   if(!headline||!body||!category_id) redirect("/admin/new?error=Complete+all+required+fields");
   const slug=headline.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,70)+"-"+crypto.randomUUID().slice(0,6);
   const {data:author}=await db.from("authors").select("id").eq("profile_id",user.id).maybeSingle();
   if(!author) redirect("/admin/new?error=Newsroom+author+profile+is+missing");
-  const {data,error}=await db.from("articles").insert({headline,body,category_id,image_id,author_id:author.id,slug,status:"draft",is_breaking,is_featured}).select("id").single();
+  const {data,error}=await db.from("articles").insert({headline,body,category_id,image_id,author_id:author.id,slug,status:"draft",is_breaking,is_featured,recipe_data}).select("id").single();
   if(error) redirect("/admin/new?error="+encodeURIComponent(error.message));
   if(image_id){const {error:mediaError}=await db.from("media").update({alt:val(form,"image_alt"),caption:val(form,"image_caption")||null,credit:val(form,"image_credit"),license:val(form,"image_license")||"Not specified"}).eq("id",image_id);if(mediaError) redirect("/admin/new?error="+encodeURIComponent(mediaError.message));}
   revalidatePath("/");
@@ -52,13 +75,13 @@ export async function attachExistingArticleImage(articleId:string,imageId:string
 export async function saveDraft(form:FormData) {
   const {db}=await requireAdmin();
   const id=val(form,"id");
-  const headline=val(form,"headline"), body=val(form,"body"), category_id=Number(val(form,"category_id")), image_id=val(form,"image_id")||null;
+  const headline=val(form,"headline"), body=val(form,"body"), category_id=Number(val(form,"category_id")), image_id=val(form,"image_id")||null, recipe_data=recipeDataFromForm(form);
   if(!headline||!body||!category_id) fail(id,"Headline, category and story are required.");
   const {data:existing,error:lookupError}=await db.from("articles").select("status,slug").eq("id",id).maybeSingle();
   if(lookupError) fail(id,lookupError.message);
   if(!existing) fail(id,"This article could not be found.");
   const nextStatus=existing?.status==="published"?"published":"draft";
-  const {error}=await db.from("articles").update({headline,body,category_id,image_id,subtitle:val(form,"subtitle")||null,status:nextStatus,is_breaking:form.has("is_breaking"),is_featured:form.has("is_featured")}).eq("id",id);
+  const {error}=await db.from("articles").update({headline,body,category_id,image_id,subtitle:val(form,"subtitle")||null,status:nextStatus,is_breaking:form.has("is_breaking"),is_featured:form.has("is_featured"),recipe_data}).eq("id",id);
   if(error) fail(id,error.message);
   if(image_id){const {error:mediaError}=await db.from("media").update({alt:val(form,"image_alt"),caption:val(form,"image_caption")||null,credit:val(form,"image_credit")}).eq("id",image_id);if(mediaError) fail(id,mediaError.message);}
   revalidatePath("/");
