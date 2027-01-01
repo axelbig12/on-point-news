@@ -39,7 +39,7 @@ export async function createDraft(form:FormData) {
   const slug=headline.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,70)+"-"+crypto.randomUUID().slice(0,6);
   const {data:author}=await db.from("authors").select("id").eq("profile_id",user.id).maybeSingle();
   if(!author) redirect("/admin/new?error=Newsroom+author+profile+is+missing");
-  const {data,error}=await db.from("articles").insert({headline,body,category_id,image_id,author_id:author.id,slug,status:"draft",is_breaking,is_featured,recipe_data}).select("id").single();
+  const {data,error}=await db.from("articles").insert({headline,body,category_id,image_id,author_id:author.id,slug,status:"draft",is_breaking,is_featured,...(form.has("recipe_enabled")?{recipe_data}:{})}).select("id").single();
   if(error) redirect("/admin/new?error="+encodeURIComponent(error.message));
   if(image_id){const {error:mediaError}=await db.from("media").update({alt:val(form,"image_alt"),caption:val(form,"image_caption")||null,credit:val(form,"image_credit"),license:val(form,"image_license")||"Not specified"}).eq("id",image_id);if(mediaError) redirect("/admin/new?error="+encodeURIComponent(mediaError.message));}
   revalidatePath("/");
@@ -81,7 +81,7 @@ export async function saveDraft(form:FormData) {
   if(lookupError) fail(id,lookupError.message);
   if(!existing) fail(id,"This article could not be found.");
   const nextStatus=existing?.status==="published"?"published":"draft";
-  const {error}=await db.from("articles").update({headline,body,category_id,image_id,subtitle:val(form,"subtitle")||null,status:nextStatus,is_breaking:form.has("is_breaking"),is_featured:form.has("is_featured"),recipe_data}).eq("id",id);
+  const {error}=await db.from("articles").update({headline,body,category_id,image_id,subtitle:val(form,"subtitle")||null,status:nextStatus,is_breaking:form.has("is_breaking"),is_featured:form.has("is_featured"),...(form.has("recipe_enabled")?{recipe_data}:{})}).eq("id",id);
   if(error) fail(id,error.message);
   if(image_id){const {error:mediaError}=await db.from("media").update({alt:val(form,"image_alt"),caption:val(form,"image_caption")||null,credit:val(form,"image_credit")}).eq("id",image_id);if(mediaError) fail(id,mediaError.message);}
   revalidatePath("/");
