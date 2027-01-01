@@ -44,27 +44,43 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
       setMessage("Please choose a JPG, PNG, or WebP image.");
       return;
     }
-    if (file.size > 4_000_000) {
-      setMessage("Image must be 4 MB or smaller.");
+    if (file.size > 15_000_000) {
+      setMessage("Please choose an image smaller than 15 MB.");
       return;
     }
     setBusy(true);
-    setMessage("");
-    let stage = "Uploading image";
+    setMessage("Optimizing photo for faster upload…");
+    let stage = "Optimizing photo";
     try {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Your browser could not prepare this image.");
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const optimizedBlob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Image compression failed.")), "image/webp", 0.82);
+      });
+      if (optimizedBlob.size > 4_000_000) throw new Error("This photo is still larger than the 4 MB storage limit after optimization. Try a smaller image.");
+      const optimizedFile = new File([optimizedBlob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: "image/webp" });
+      setMessage(`Uploading optimized photo (${(file.size / 1024 / 1024).toFixed(1)} MB → ${(optimizedFile.size / 1024 / 1024).toFixed(1)} MB)…`);
+      stage = "Uploading optimized photo";
       const supabase = createBrowserClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
       );
-      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-      const path = `articles/${crypto.randomUUID()}.${ext}`;
-      const { error: uploadError } = await supabase.storage.from("media").upload(path, file, {
-        cacheControl: "3600",
-        contentType: file.type,
+      const path = `articles/${crypto.randomUUID()}.webp`;
+      const { error: uploadError } = await supabase.storage.from("media").upload(path, optimizedFile, {
+        cacheControl: "31536000",
+        contentType: "image/webp",
         upsert: false,
       });
       if (uploadError) throw uploadError;
       stage = "Saving image details";
+      setMessage("Photo uploaded. Saving its details…");
       const { data: publicData } = supabase.storage.from("media").getPublicUrl(path);
       const { data: media, error: mediaError } = await supabase
         .from("media")
@@ -72,11 +88,14 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
         .select("id")
         .single();
       if (mediaError) throw mediaError;
-      stage = "Attaching image to article";
-      if (articleId) await attachArticleImage(articleId, media.id);
+      if (articleId) {
+        stage = "Attaching image to article";
+        setMessage("Image saved. Attaching it to the article…");
+        await attachArticleImage(articleId, media.id);
+      }
       setImageId(media.id);
       setPreview(publicData.publicUrl);
-      setMessage(articleId ? "Image uploaded and attached to this article." : "Image uploaded. Save the draft to attach it.");
+      setMessage(articleId ? "Image optimized, uploaded, and attached." : "Image optimized and uploaded. Save the draft to attach it.");
     } catch (error) {
       const detail = error && typeof error === "object" && "message" in error ? String((error as { message: unknown }).message) : error instanceof Error ? error.message : String(error);
       setMessage(`${stage} failed: ${detail || "Unknown error. Please try again."}`);
@@ -105,7 +124,7 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
       )}
       <div>
         <strong style={{ color: "#101f33" }}>Featured image</strong>
-        <p style={{ margin: "5px 0 0", color: "#657184", fontSize: 13 }}>JPG, PNG, or WebP · maximum 4 MB.</p>
+        <p style={{ margin: "5px 0 0", color: "#657184", fontSize: 13 }}>JPG, PNG, or WebP · images are optimized in your browser before upload.</p>
       </div>
       {preview && <img src={preview} alt={alt || "Featured image preview"} style={{ width: "100%", maxHeight: 280, objectFit: "cover", borderRadius: 4 }} />}
       <input
@@ -130,7 +149,7 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
           </svg>
           {preview ? "Replace image" : "Choose a photo"}
         </button>
-        <span style={{ color: "#657184", fontSize: 12 }}>Select a JPG, PNG, or WebP file from your computer.</span>
+        <span style={{ color: "#657184", fontSize: 12 }}>Choose a photo up to 15 MB; it will be resized and compressed before upload.</span>
       </div>
       <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
         Image description (alt text)
