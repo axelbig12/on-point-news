@@ -3,21 +3,46 @@
 import { useEffect } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 
+type AnalyticsEvent = "page_view" | "engaged_10s" | "scroll_50" | "scroll_90";
+
 export default function ArticleViewTracker({ articleId }: { articleId: string }) {
   useEffect(() => {
-    const supabase = createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-    );
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-    let sessionId = window.localStorage.getItem("opn_analytics_session");
-    if (!sessionId) {
-      sessionId = window.crypto.randomUUID();
+    if (!supabaseUrl || !supabaseKey) {
+      console.error("[On Point News analytics] Supabase browser configuration is missing.");
+      return;
+    }
+
+    let supabase: ReturnType<typeof createBrowserClient>;
+    try {
+      supabase = createBrowserClient(supabaseUrl, supabaseKey);
+    } catch (error) {
+      console.error("[On Point News analytics] Could not initialize the browser client.", error);
+      return;
+    }
+
+    const createSessionId = () =>
+      window.crypto?.randomUUID?.() ??
+      `opn-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    let sessionId: string;
+    try {
+      sessionId = window.localStorage.getItem("opn_analytics_session") || createSessionId();
       window.localStorage.setItem("opn_analytics_session", sessionId);
+    } catch {
+      // Tracking should still work when browser storage is blocked.
+      sessionId = createSessionId();
     }
 
     const ua = navigator.userAgent;
-    const device_type = /ipad|tablet/i.test(ua) ? "tablet" : /mobile|iphone|android/i.test(ua) ? "mobile" : "desktop";
+    const device_type = /ipad|tablet/i.test(ua)
+      ? "tablet"
+      : /mobile|iphone|android/i.test(ua)
+        ? "mobile"
+        : "desktop";
+
     let referrer: string | null = null;
     try {
       referrer = document.referrer ? new URL(document.referrer).hostname : null;
@@ -25,14 +50,31 @@ export default function ArticleViewTracker({ articleId }: { articleId: string })
       referrer = null;
     }
 
-    const record = (event_type: "page_view" | "engaged_10s" | "scroll_50" | "scroll_90") => {
-      void supabase.from("article_analytics_events").insert({
-        article_id: articleId,
-        session_id: sessionId,
-        event_type,
-        device_type,
-        referrer,
-      });
+    const record = (event_type: AnalyticsEvent) => {
+      void (async () => {
+        try {
+          const { error } = await supabase.from("article_analytics_events").insert({
+            article_id: articleId,
+            session_id: sessionId,
+            event_type,
+            device_type,
+            referrer,
+          });
+
+          if (error) {
+            console.error("[On Point News analytics] Event insert failed.", {
+              event_type,
+              code: error.code,
+              message: error.message,
+            });
+          }
+        } catch (error) {
+          console.error("[On Point News analytics] Event request failed.", {
+            event_type,
+            error,
+          });
+        }
+      })();
     };
 
     record("page_view");
@@ -52,6 +94,7 @@ export default function ArticleViewTracker({ articleId }: { articleId: string })
       }
       if (hit50 && hit90) window.removeEventListener("scroll", onScroll);
     };
+
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
 
