@@ -68,7 +68,10 @@ export default async function Home() {
 
       <nav className="category-nav" aria-label="News categories" style={{ display: "flex", justifyContent: "center", gap: 21, flexWrap: "wrap", padding: "15px 0", borderTop: "3px solid #101f33", borderBottom: "1px solid #dce1e7" }}>
         {categories.map(([name, slug]) => (
-          <Link key={slug} href={"/category/" + slug} style={{ fontSize: 11, fontWeight: 800, color: "#101f33", textDecoration: "none" }}>{name.toUpperCase()}</Link>
+          <div key={slug} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Link href={"/category/" + slug} style={{ fontSize: 11, fontWeight: 800, color: "#101f33", textDecoration: "none" }}>{name.toUpperCase()}</Link>
+            {slug === "lifestyle" && <Link href="/category/food" style={{ fontSize: 10, fontWeight: 900, color: "#c92332", textDecoration: "none", borderLeft: "1px solid #dce1e7", paddingLeft: 8 }}>FOOD ↗</Link>}
+          </div>
         ))}
       </nav>
 
