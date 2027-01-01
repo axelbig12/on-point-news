@@ -90,23 +90,42 @@ export async function saveDraft(form:FormData) {
   redirect("/admin/"+id+"?saved=1");
 }
 
-export async function publishArticle(form:FormData) {
+export async function approveArticle(form:FormData) {
   const {db,user}=await requireAdmin();
   const id=val(form,"id"), sources=val(form,"sources").split("\n").map(x=>x.trim()).filter(Boolean);
-  if(!form.has("check_sources")||!form.has("check_facts")||!form.has("check_rights")||!sources.length) fail(id,"Complete all checks and add at least one source.");
+  if(!id || !form.has("check_sources") || !form.has("check_facts") || !form.has("check_rights") || !sources.length) {
+    fail(id,"Complete all review checks and add at least one source before approving.");
+  }
+  const {data:article,error:lookupError}=await db.from("articles").select("status").eq("id",id).maybeSingle();
+  if(lookupError) fail(id,lookupError.message);
+  if(!article || article.status!=="draft" && article.status!=="in_review") fail(id,"Only a draft or in-review article can be approved.");
   const {error:sourceDelete}=await db.from("sources").delete().eq("article_id",id);
   if(sourceDelete) fail(id,sourceDelete.message);
-  const rows=sources.map(value=>{try{const u=new URL(value);return {article_id:id,name:u.hostname.replace(/^www\./,""),url:value};}catch{return {article_id:id,name:value};}});
+  const rows=sources.map(value=>{try{const u=new URL(value);return {article_id:id,name:u.hostname.replace(/^www\\./,""),url:value};}catch{return {article_id:id,name:value};}});
   const {error:sourceAdd}=await db.from("sources").insert(rows);
   if(sourceAdd) fail(id,sourceAdd.message);
-  const approval=await db.from("articles").update({status:"approved",approved_by:user.id,approved_at:new Date().toISOString()}).eq("id",id);
-  if(approval.error) fail(id,approval.error.message);
-  const published=await db.from("articles").update({status:"published",publish_at:new Date().toISOString()}).eq("id",id).select("slug").maybeSingle();
-  if(published.error) fail(id,published.error.message);
+  const {error:approvalError}=await db.from("articles").update({status:"approved",approved_by:user.id,approved_at:new Date().toISOString()}).eq("id",id);
+  if(approvalError) fail(id,approvalError.message);
+  revalidatePath("/admin");
+  redirect("/admin/"+id+"?approved=1");
+}
+
+export async function publishArticle(form:FormData) {
+  const {db}=await requireAdmin();
+  const id=val(form,"id");
+  if(!id) redirect("/admin?error=Missing+article+ID");
+  const {data:article,error:lookupError}=await db.from("articles").select("slug,status").eq("id",id).maybeSingle();
+  if(lookupError) fail(id,lookupError.message);
+  if(!article) fail(id,"Article not found.");
+  if(article.status!=="approved") fail(id,"Approve this article before publishing it.");
+  const {data:published,error}=await db.from("articles").update({status:"published",publish_at:new Date().toISOString()}).eq("id",id).eq("status","approved").select("slug").maybeSingle();
+  if(error) fail(id,error.message);
+  if(!published) fail(id,"The article was not published. Refresh and check its current status.");
   revalidatePath("/");
-  if(published.data?.slug) {
-    revalidatePath("/article/"+published.data.slug);
-    await submitIndexNowUrls([`${siteUrl}/article/${published.data.slug}`]);
+  revalidatePath("/admin");
+  if(published.slug) {
+    revalidatePath("/article/"+published.slug);
+    await submitIndexNowUrls([`${siteUrl}/article/${published.slug}`]);
   }
   redirect("/admin?published=1");
 }
