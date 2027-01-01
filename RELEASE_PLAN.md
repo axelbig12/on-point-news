@@ -19,7 +19,8 @@ Every website/code change must be reviewed on a Vercel Preview Deployment before
 
 - Vercel Preview Deployments must remain protected by Vercel SSO/deployment protection.
 - The current Vercel Preview environment inherits the production Supabase URL and publishable key. Therefore, preview builds currently connect to the production Supabase project.
-- Preview admin pages are intended to be read-only: server actions reject writes when `VERCEL_ENV=preview`, and the article/media screens disable their normal save, approval, publication, deletion, attachment, and upload controls. This protects ordinary UI workflows from accidentally writing to production.\n- The preview still reads production content, and the Supabase publishable key is shared with production. This is not a separate staging database or a hardened barrier against a user deliberately calling Supabase APIs outside the app. Do not use manual API calls or external scripts against preview credentials. A separate staging database remains the stronger future option if needed.
+- Preview admin pages are intended to be read-only: server actions reject writes when `VERCEL_ENV=preview`, and the article/media screens disable their normal save, approval, publication, deletion, attachment, and upload controls. This protects ordinary UI workflows from accidentally writing to production.
+- The preview still reads production content, and the Supabase publishable key is shared with production. This is not a separate staging database or a hardened barrier against a user deliberately calling Supabase APIs outside the app. Do not use manual API calls or external scripts against preview credentials. A separate staging database remains the stronger future option if needed.
 - Public-facing pages may be visually reviewed, but never treat a preview URL as a safe test database.
 - Do not copy production secrets into a preview environment or expose service-role credentials to browser code.
 - No preview review is permission to publish an article or alter existing published content.
@@ -36,7 +37,8 @@ Every website/code change must be reviewed on a Vercel Preview Deployment before
 ## Current release candidate — Story Desk and media workflow
 
 - [ ] Fix PR #19 build failure and pass the full build/typecheck.
-- [x] Add preview read-only guards to admin server actions and disable normal article/media write controls in preview UI.\n- [ ] Verify the preview build and manually confirm attempted UI writes are rejected before inviting owner review.
+- [x] Add preview read-only guards to admin server actions and disable normal article/media write controls in preview UI.
+- [ ] Verify the preview build and manually confirm attempted UI writes are rejected before inviting owner review.
 - [ ] Story Desk: show image presence and image count; allow approval without publishing.
 - [ ] Article-specific media workspace; do not default to the entire media library.
 - [ ] Support multiple inline images, reorder/placement controls, and gallery/carousel presentation.
