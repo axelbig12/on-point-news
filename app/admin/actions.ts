@@ -16,7 +16,7 @@ function recipeDataFromForm(form:FormData) {
     const [rawAmount,unit,...rest]=line.split("|").map(x=>x.trim());
     const name=rest.join(" | ");
     const amount=rawAmount ? Number(rawAmount) : NaN;
-    return { ...(Number.isFinite(amount)?{amount}:{quantity:rawAmount}), ...(unit?{unit}:{}), name:name||unit||rawAmount };
+    return { ...(rawAmount && Number.isFinite(amount)?{amount}:{...(rawAmount?{quantity:rawAmount}:{})}), ...(unit?{unit}:{}), name:name||unit||rawAmount };
   }).filter(x=>x.name);
   const directions=lines("recipe_directions");
   return {
