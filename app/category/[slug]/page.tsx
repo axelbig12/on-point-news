@@ -8,8 +8,8 @@ const siteUrl = "https://on-point-news-7lei.vercel.app";
 export const revalidate = 120;
 
 const browseTopics: Record<string, string[]> = {
-  "food-drinks": ["Cocktails", "Mocktails", "Coffee Drinks", "Tea Drinks", "Smoothies & Shakes", "Lemonade & Juice", "Punch & Party Drinks", "Seasonal Drinks"],
-  "food-recipes": ["Breakfast & Brunch", "Appetizers", "Main Dishes", "Pasta & Noodles", "Salads", "Soups & Stews", "Desserts", "Quick & Easy"],
+  "food-drinks": ["🍸 Cocktails", "🍹 Mocktails", "☕ Coffee Drinks", "🍵 Tea Drinks", "🥤 Smoothies & Shakes", "🍋 Lemonade & Juice", "🎉 Punch & Party Drinks", "🎄 Seasonal Drinks"],
+  "food-recipes": ["🍳 Breakfast & Brunch", "🥑 Appetizers", "🍽️ Main Dishes", "🍝 Pasta & Noodles", "🥗 Salads", "🍲 Soups & Stews", "🍰 Desserts", "⚡ Quick & Easy"],
 };
 const descriptions: Record<string, string> = {
   food: "Good food, great places and stories worth savoring. Explore recipes, drinks, culinary traditions and restaurant guides.",
@@ -55,19 +55,19 @@ export default async function CategoryPage({params}:{params:Promise<{slug:string
     </header>
 
     {!!children?.length&&<section style={{padding:"25px 0",borderBottom:"1px solid #dce1e7"}}>
-      <h2 style={{font:"bold 24px Georgia,serif",margin:"0 0 14px"}}>Explore Food</h2>
+      <h2 style={{font:"bold 24px Georgia,serif",margin:"0 0 14px"}}>What are you in the mood for? 🍴</h2>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
-        {children.map((child:any)=><Link key={child.id} href={"/category/"+child.slug} style={{padding:"22px 18px",background:"#f3f5f7",borderLeft:"4px solid #c92332",color:"#172334",fontWeight:800,textDecoration:"none",fontSize:20}}>{child.name} <span style={{float:"right",color:"#c92332"}}>↗</span><span style={{display:"block",fontSize:12,fontWeight:400,color:"#657184",marginTop:7}}>{child.slug==="food-drinks"?"Drinks and inspiration for every occasion":"Recipes and ideas for every meal"}</span></Link>)}
+        {children.map((child:any)=><Link key={child.id} href={"/category/"+child.slug} style={{padding:"22px 18px",background:"#f3f5f7",borderLeft:"4px solid #c92332",color:"#172334",fontWeight:800,textDecoration:"none",fontSize:20}}><span style={{fontSize:25,display:"block",marginBottom:9}}>{child.slug==="food-drinks"?"🥤":"🍳"}</span>{child.name} <span style={{float:"right",color:"#c92332"}}>↗</span><span style={{display:"block",fontSize:12,fontWeight:400,color:"#657184",marginTop:7}}>{child.slug==="food-drinks"?"Sip, stir and discover something refreshing.":"Find your next favorite meal, snack or sweet treat."}</span><span style={{display:"inline-block",marginTop:15,fontSize:10,letterSpacing:".1em",color:"#c92332"}}>LET’S EXPLORE →</span></Link>)}
       </div>
     </section>}
 
     {!!topics.length&&<section style={{padding:"26px 0 24px",borderBottom:"1px solid #dce1e7"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:12,flexWrap:"wrap"}}>
-        <h2 style={{font:"bold 24px Georgia,serif",margin:"0 0 14px"}}>Browse {category.name}</h2>
+        <h2 style={{font:"bold 24px Georgia,serif",margin:"0 0 14px"}}>Browse {category.name} by craving 😋</h2>
         <span style={{fontSize:10,fontWeight:800,letterSpacing:".12em",color:"#657184"}}>FIND YOUR NEXT FAVORITE</span>
       </div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(155px,1fr))",gap:9}}>
-        {topics.map((topic)=><span key={topic} style={{padding:"12px 14px",background:"#f3f5f7",borderBottom:"2px solid #c92332",fontSize:13,fontWeight:800,color:"#172334"}}>{topic}</span>)}
+        {topics.map((topic)=><span key={topic} style={{padding:"13px 14px",background:"#fff8f8",border:"1px solid #f0dfe1",borderRadius:8,fontSize:13,fontWeight:800,color:"#172334"}}>{topic}</span>)}
       </div>
     </section>}
 
