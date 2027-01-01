@@ -19,7 +19,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!story) return { title: "Story not found", robots: { index: false, follow: false } };
   const title = story.seo_title || `${story.headline} | On Point News`;
   const description = story.seo_description || story.subtitle || story.headline;
-  const imagePath = (story.media as any)?.path;
+  const metadataMedia = Array.isArray(story.media) ? story.media[0] : story.media;
+  const imagePath = (metadataMedia as any)?.path;
   const imageUrl = imagePath
     ? (imagePath.startsWith("http") ? imagePath : new URL(imagePath, siteUrl).toString())
     : `${siteUrl}/article/${story.slug}/opengraph-image`;
@@ -50,9 +51,9 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
     .select("id,headline,subtitle,seo_description,body,publish_at,updated_at,slug,category_id,recipe_data,categories(name,slug),authors(name),sources(name,url),media(path,alt,caption,credit)")
     .eq("slug", slug).eq("status", "published").lte("publish_at", new Date().toISOString()).maybeSingle();
   if (!a) notFound();
-  const media = a.media as any;
-  const category = a.categories as any;
-  const author = a.authors as any;
+  const media = (Array.isArray(a.media) ? a.media[0] : a.media) as any;
+  const category = (Array.isArray(a.categories) ? a.categories[0] : a.categories) as any;
+  const author = (Array.isArray(a.authors) ? a.authors[0] : a.authors) as any;
   const articleUrl = `${siteUrl}/article/${a.slug}`;
   const readingMinutes = Math.max(1, Math.ceil(a.body.trim().split(/\s+/).filter(Boolean).length / 220));
   const { data: relatedStories } = a.category_id
