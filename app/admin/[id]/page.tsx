@@ -6,7 +6,7 @@ import DeletePublishedArticleButton from "@/components/delete-published-article-
 import AdminImageUpload from "@/components/admin-image-upload";
 
 export default async function EditArticle({params,searchParams}:{params:Promise<{id:string}>,searchParams:Promise<{error?:string,saved?:string,approved?:string}>}) {
-  const {id}=await params; const {error,saved,approved}=await searchParams;
+  const {id}=await params; const {error,saved,approved}=await searchParams;\n  const readOnly = process.env.VERCEL_ENV === "preview";
   const {db}=await requireAdmin();
   const [{data:article},{data:categories},{data:allMedia},{data:linkedImages}]=await Promise.all([
     db.from("articles").select("id,headline,subtitle,body,category_id,status,image_id,is_breaking,is_featured,media(path,alt,description,caption,credit)").eq("id",id).maybeSingle(),
