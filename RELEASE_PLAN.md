@@ -18,7 +18,7 @@ Every website/code change must be reviewed on a Vercel Preview Deployment before
 ## Preview safety requirements
 
 - Vercel Preview Deployments must remain protected by Vercel SSO/deployment protection.
-- The current Vercel Preview environment inherits the production Supabase URL and publishable key. Therefore, preview builds currently connect to the production Supabase project.
+- The current Vercel Preview environment inherits the production Supabase URL and publishable key. Therefore, preview builds currently connect to the production Supabase project. The new article_media table migration is committed to the release branch but has not been applied.
 - Preview admin pages are intended to be read-only: server actions reject writes when `VERCEL_ENV=preview`, and the article/media screens disable their normal save, approval, publication, deletion, attachment, and upload controls. This protects ordinary UI workflows from accidentally writing to production.
 - The preview still reads production content, and the Supabase publishable key is shared with production. This is not a separate staging database or a hardened barrier against a user deliberately calling Supabase APIs outside the app. Do not use manual API calls or external scripts against preview credentials. A separate staging database remains the stronger future option if needed.
 - Public-facing pages may be visually reviewed, but never treat a preview URL as a safe test database.
@@ -36,13 +36,13 @@ Every website/code change must be reviewed on a Vercel Preview Deployment before
 
 ## Current release candidate — Story Desk and media workflow
 
-- [ ] Fix PR #19 build failure and pass the full build/typecheck.
+- [x] Fix the original nullable article lookup and repair preview-only formatting issues.\n- [ ] Pass fresh CI typecheck and Vercel production-build validation.
 - [x] Add preview read-only guards to admin server actions and disable normal article/media write controls in preview UI.
-- [ ] Verify the preview build and manually confirm attempted UI writes are rejected before inviting owner review.
-- [ ] Story Desk: show image presence and image count; allow approval without publishing.
-- [ ] Article-specific media workspace; do not default to the entire media library.
-- [ ] Support multiple inline images, reorder/placement controls, and gallery/carousel presentation.
-- [ ] Support article video attachments and previews.
+- [ ] Apply the additive article-media migration only after production-release approval, or establish an isolated staging database for functional preview testing.\n- [ ] Verify the preview build and manually confirm attempted UI writes are rejected before inviting owner review.
+- [x] Story Desk: show featured + supporting image counts and video counts; provide a Review & approve shortcut that opens the existing editorial checklist (approval still does not publish).
+- [x] Add an article-specific media studio and show only a small set of text-matched, unassigned image suggestions for the current story.\n- [x] Add supporting-image uploads, inline placement after a selected paragraph, and gallery placement with horizontal scroll-snap carousel.
+- [x] Support multiple inline images, paragraph placement, per-placement reordering, removal, and gallery/carousel presentation.
+- [x] Support YouTube/Vimeo video links and responsive embeds. Video files are not uploaded; the current Supabase bucket is image-only and capped at 4 MB.
 - [ ] Validate the preview on desktop and mobile.
 - [ ] Obtain explicit owner approval before merge/deploy.
 
