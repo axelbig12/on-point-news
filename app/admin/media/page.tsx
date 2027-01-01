@@ -6,7 +6,8 @@ import { saveMediaDetails } from "./actions";
 type MediaRow = { id: string; path: string; alt: string | null; description: string | null; caption: string | null; credit: string | null; license: string | null };
 
 export default async function MediaLibrary({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
-  const params = await searchParams;\n  const readOnly = process.env.VERCEL_ENV === "preview";
+  const params = await searchParams;
+  const readOnly = process.env.VERCEL_ENV === "preview";
   const { db } = await requireAdmin();
   const [{ data: media, error: mediaError }, { data: articles, error: articleError }] = await Promise.all([
     db.from("media").select("id,path,alt,description,caption,credit,license").order("id", { ascending: false }),
@@ -22,7 +23,8 @@ export default async function MediaLibrary({ searchParams }: { searchParams: Pro
 
   return <main style={{ maxWidth: 1100, margin: "42px auto", padding: 24, fontFamily: "Arial,sans-serif", color: "#172334" }}>
     <Link href="/admin" style={{ color: "#c92332", fontWeight: 800, textDecoration: "none" }}>← Newsroom</Link>
-    <header style={{ borderBottom: "3px solid #101f33", padding: "16px 0 20px", marginBottom: 24 }}>\n      {readOnly && <p role="note" style={{ padding: 12, background: "#fff7e6", color: "#805400", borderRadius: 4 }}>Preview mode — this page uses production content for viewing only. Uploads and edits are disabled.</p>}
+    <header style={{ borderBottom: "3px solid #101f33", padding: "16px 0 20px", marginBottom: 24 }}>
+      {readOnly && <p role="note" style={{ padding: 12, background: "#fff7e6", color: "#805400", borderRadius: 4 }}>Preview mode — this page uses production content for viewing only. Uploads and edits are disabled.</p>}
       <span style={{ color: "#c92332", fontSize: 10, fontWeight: 900, letterSpacing: ".16em" }}>EDITORIAL ASSETS</span>
       <h1 style={{ font: "bold 38px Georgia,serif", margin: "8px 0" }}>Media library</h1>
       <p style={{ color: "#657184", margin: 0, lineHeight: 1.6 }}>Review uploaded photos, complete their descriptions and rights information, and see where each image is already used. This page never attaches or replaces an article image.</p>
