@@ -73,7 +73,7 @@ export default async function CategoryPage({params}:{params:Promise<{slug:string
 
     {featured&&<section style={{padding:"28px 0 34px",borderBottom:"1px solid #dce1e7"}}>
       <div style={{fontSize:10,fontWeight:900,letterSpacing:".15em",color:"#c92332",marginBottom:14}}>FEATURED {category.name.toUpperCase()}</div>
-      <article style={{display:"grid",gridTemplateColumns:"minmax(0,1.35fr) minmax(260px,1fr)",gap:28,alignItems:"center"}}>
+      <article className="food-featured-layout" style={{display:"grid",gridTemplateColumns:"minmax(0,1.35fr) minmax(260px,1fr)",gap:28,alignItems:"center"}}>
         {featured.media?.[0]?.path&&<Link href={"/article/"+featured.slug}><Image src={featured.media[0].path} alt={featured.media[0].alt||featured.headline} width={960} height={540} sizes="(max-width: 700px) 100vw, 60vw" style={{width:"100%",height:"auto",aspectRatio:"16/9",objectFit:"cover"}}/></Link>}
         <div>
           <h2 style={{font:"bold clamp(27px,3vw,38px)/1.12 Georgia,serif",margin:"0 0 12px"}}><Link href={"/article/"+featured.slug} style={{color:"#172334",textDecoration:"none"}}>{featured.headline}</Link></h2>
