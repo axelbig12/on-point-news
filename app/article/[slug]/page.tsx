@@ -48,7 +48,7 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
   const { slug } = await params;
   const db = publicDb();
   const { data: a } = await db.from("articles")
-    .select("id,headline,subtitle,seo_description,body,publish_at,updated_at,slug,category_id,recipe_data,categories(name,slug),authors(name),sources(name,url),media(path,alt,caption,credit)")
+    .select("id,headline,subtitle,seo_description,body,publish_at,updated_at,slug,category_id,categories(name,slug),authors(name),sources(name,url),media(path,alt,caption,credit)")
     .eq("slug", slug).eq("status", "published").lte("publish_at", new Date().toISOString()).maybeSingle();
   if (!a) notFound();
   const media = (Array.isArray(a.media) ? a.media[0] : a.media) as any;
@@ -69,7 +69,10 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
   const shareUrl = encodeURIComponent(articleUrl);
   const shareTitle = encodeURIComponent(a.headline);
   const articleImage = media?.path ? (media.path.startsWith("http") ? media.path : new URL(media.path, siteUrl).toString()) : `${siteUrl}/article/${a.slug}/opengraph-image`;
-  const recipe = (a as any).recipe_data;
+  const { data: recipeRow } = category?.slug === "food-recipes" || category?.slug === "food-drinks"
+    ? await db.from("articles").select("recipe_data").eq("id", a.id).maybeSingle()
+    : { data: null };
+  const recipe = (recipeRow as any)?.recipe_data;
   const articleStructuredData = recipe ? {
     "@context": "https://schema.org",
     "@type": "Recipe",
