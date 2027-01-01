@@ -38,15 +38,19 @@ export default function RecipeCard({ recipe, title }: { recipe: RecipeData; titl
       <strong>🛒 Ingredients</strong>
       <div style={{display:"flex",alignItems:"center",gap:7,fontSize:13}}>
         <span>Scale it:</span>
-        {[0.5,1,2].map(factor=><button key={factor} type="button" onClick={()=>setServings(Math.max(0.5,base*factor))} aria-pressed={servings===Math.max(0.5,base*factor)} style={{padding:"7px 10px",border:"1px solid #cbd2dc",borderRadius:4,background:servings===Math.max(1,Math.round(base*factor))?"#101f33":"#fff",color:servings===Math.max(1,Math.round(base*factor))?"#fff":"#172334",fontWeight:800}}>{factor===0.5?"½×":factor===1?"1×":"2×"}</button>)}
+        {[0.5,1,2].map(factor=><button key={factor} type="button" onClick={()=>setServings(Math.max(0.5,base*factor))} aria-pressed={servings===Math.max(0.5,base*factor)} style={{padding:"7px 10px",border:"1px solid #cbd2dc",borderRadius:4,background:servings===Math.max(0.5,base*factor)?"#101f33":"#fff",color:servings===Math.max(0.5,base*factor)?"#fff":"#172334",fontWeight:800}}>{factor===0.5?"½×":factor===1?"1×":"2×"}</button>)}
       </div>
     </div>
     <p style={{fontSize:12,color:"#657184",margin:"8px 0 14px"}}>Showing quantities for {servings} {servings===1?"serving":"servings"}.</p>
     <ul style={{listStyle:"none",padding:0,margin:0,display:"grid",gap:10}}>
       {ingredients.map((item,index)=>{
         const qty = typeof item.amount === "number" ? amountText(item.amount*multiplier) : item.quantity || "";
-        return <li key={index} style={{display:"flex",gap:10,alignItems:"baseline",borderBottom:"1px solid #eef0f3",paddingBottom:9}}>
-          <span aria-hidden="true" style={{color:"#c92332"}}>□</span><span>{[qty,item.unit,item.name].filter(Boolean).join(" ")}</span>
+        const checked = checkedIngredients.includes(index);
+        return <li key={index} style={{display:"flex",gap:10,alignItems:"baseline",borderBottom:"1px solid #eef0f3",paddingBottom:9,opacity:checked ? 0.55 : 1}}>
+          <label style={{display:"flex",gap:10,alignItems:"baseline",cursor:"pointer",textDecoration:checked ? "line-through" : "none"}}>
+            <input type="checkbox" checked={checked} onChange={(event)=>setCheckedIngredients(current=>event.target.checked?[...current,index]:current.filter(itemIndex=>itemIndex!==index))} style={{accentColor:"#c92332"}}/>
+            <span>{[qty,item.unit,item.name].filter(Boolean).join(" ")}</span>
+          </label>
         </li>;
       })}
     </ul>
