@@ -78,7 +78,7 @@ export async function saveDraft(form:FormData) {
   if(!headline||!body||!category_id) fail(id,"Headline, category and story are required.");
   const {data:existing,error:lookupError}=await db.from("articles").select("status,slug").eq("id",id).maybeSingle();
   if(lookupError) fail(id,lookupError.message);
-  if(!existing) fail(id,"This article could not be found.");
+  if(!existing) return fail(id,"This article could not be found.");
   const nextStatus=existing.status==="published"?"published":existing.status==="approved"?"approved":"draft";
   const {error}=await db.from("articles").update({headline,body,category_id,image_id,subtitle:val(form,"subtitle")||null,status:nextStatus,is_breaking:form.has("is_breaking"),is_featured:form.has("is_featured"),...(form.has("recipe_enabled")?{recipe_data}:{})}).eq("id",id);
   if(error) fail(id,error.message);
@@ -115,7 +115,7 @@ export async function publishArticle(form:FormData) {
   if(!article || article.status!=="approved" || !article.approved_by) fail(id,"Approve this article first. Approval and publication are separate steps.");
   const {data:published,error}=await db.from("articles").update({status:"published",publish_at:new Date().toISOString()}).eq("id",id).eq("status","approved").select("slug").maybeSingle();
   if(error) fail(id,error.message);
-  if(!published) fail(id,"The article was not published. Confirm it is still approved and try again.");
+  if(!published) return fail(id,"The article was not published. Confirm it is still approved and try again.");
   revalidatePath("/");
   revalidatePath("/admin");
   if(published.slug) {
