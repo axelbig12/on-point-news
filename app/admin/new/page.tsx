@@ -19,11 +19,8 @@ export default async function NewDraft({searchParams}:{searchParams:Promise<{err
 <label>Servings<input name="recipe_servings" type="number" min="1" placeholder="4" style={field}/></label>
 <label>Yield<input name="recipe_yield" placeholder="4 servings" style={field}/></label>
 </div>
-<label>Ingredients<textarea name="recipe_ingredients" rows={6} placeholder={"1|cup|all-purpose flour
-0.5|tsp|salt
-2||eggs"} style={field}/></label>
-<label>Directions (one step per line)<textarea name="recipe_directions" rows={7} placeholder={"Whisk the dry ingredients.
-Add wet ingredients and mix until combined."} style={field}/></label>
+<label>Ingredients<textarea name="recipe_ingredients" rows={6} placeholder={"1|cup|all-purpose flour\n0.5|tsp|salt\n2||eggs"} style={field}/></label>
+<label>Directions (one step per line)<textarea name="recipe_directions" rows={7} placeholder={"Whisk the dry ingredients.\nAdd wet ingredients and mix until combined."} style={field}/></label>
 <label>Cook’s notes<textarea name="recipe_notes" rows={3} style={field}/></label>
 <label>Nutrition information<textarea name="recipe_nutrition" rows={2} placeholder="Per serving: ..." style={field}/></label>
 </fieldset><AdminImageUpload readOnly={readOnly} /><button disabled={readOnly} style={{...button,opacity:readOnly?0.5:1}}>Save private draft</button></form></main>;
