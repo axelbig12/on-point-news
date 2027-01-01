@@ -8,6 +8,29 @@ import RecipeCard from "@/components/recipe-card";
 
 const siteUrl = "https://on-point-news-7lei.vercel.app";
 
+function schemaDuration(value?: string) {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (/^P(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?$/i.test(trimmed)) return trimmed;
+  const units: Record<string, string> = {
+    d: "D", day: "D", days: "D",
+    h: "H", hr: "H", hrs: "H", hour: "H", hours: "H",
+    m: "M", min: "M", mins: "M", minute: "M", minutes: "M",
+    s: "S", sec: "S", secs: "S", second: "S", seconds: "S",
+  };
+  const matches = [...trimmed.matchAll(/(\\d+(?:\\.\\d+)?)\\s*(days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\\b/gi)];
+  if (!matches.length) return undefined;
+  let datePart = "";
+  let timePart = "";
+  for (const match of matches) {
+    const unit = units[match[2].toLowerCase()];
+    const valueText = Number(match[1]).toString();
+    if (unit === "D") datePart += valueText + "D";
+    else timePart += valueText + unit;
+  }
+  return "P" + datePart + (timePart ? "T" + timePart : "");
+}
+
 export const revalidate = 120;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -81,9 +104,9 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
     author: { "@type": "Organization", name: author?.name || "On Point News" },
     datePublished: a.publish_at,
     ...(articleImage ? { image: [articleImage] } : {}),
-    ...(recipe.prep_time ? { prepTime: recipe.prep_time } : {}),
-    ...(recipe.cook_time ? { cookTime: recipe.cook_time } : {}),
-    ...(recipe.total_time ? { totalTime: recipe.total_time } : {}),
+    ...(schemaDuration(recipe.prep_time) ? { prepTime: schemaDuration(recipe.prep_time) } : {}),
+    ...(schemaDuration(recipe.cook_time) ? { cookTime: schemaDuration(recipe.cook_time) } : {}),
+    ...(schemaDuration(recipe.total_time) ? { totalTime: schemaDuration(recipe.total_time) } : {}),
     ...(recipe.yield ? { recipeYield: recipe.yield } : {}),
     ...(recipe.ingredients?.length ? { recipeIngredient: recipe.ingredients.map((x:any)=>[x.amount??x.quantity,x.unit,x.name].filter(Boolean).join(" ")) } : {}),
     ...(recipe.directions?.length ? { recipeInstructions: recipe.directions.map((text:string)=>({ "@type":"HowToStep", text })) } : {}),
