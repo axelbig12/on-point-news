@@ -53,3 +53,14 @@ Every website/code change must be reviewed on a Vercel Preview Deployment before
 ## Release history
 
 - 2027-01-01 — Established preview-first release policy and added preview read-only safeguards in PR #19. PR #19 remains a draft and is not approved for production.
+
+## Isolated staging setup — 2027-01-01
+
+- [x] Created a separate free Supabase project in us-west-2 (project ref: `izebwrbmycipnlnwcvlk`).
+- [x] Recreated the newsroom schema, categories, RLS policies, approval guard, and media bucket without copying production users, articles, subscribers, or media.
+- [x] Added one clearly labeled synthetic staging draft for workflow testing.
+- [x] Configured Vercel Preview environment variables scoped only to branch `fix/editorial-approval-and-image-upload`; Production variables remain unchanged.
+- [x] Restrict preview write mode in code to the exact staging Supabase URL plus `ON_POINT_STAGING_WRITES=true`.
+- [ ] Create a separate staging admin Auth user and matching admin profile; no production account credentials are copied.
+- [ ] Verify the new preview deployment uses staging variables and completes successfully.
+- [ ] Exercise save, upload, approval, and publish workflows against staging only.
