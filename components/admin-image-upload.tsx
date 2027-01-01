@@ -26,7 +26,7 @@ async function optimizeImage(file: File): Promise<File> {
   }
 }
 
-export default function AdminImageUpload({ initialImageId = null, initialImage = null, articleId = null, availableMedia = [] }: { initialImageId?: string | null; initialImage?: ExistingImage; articleId?: string | null; availableMedia?: AvailableImage[] }) {
+export default function AdminImageUpload({ initialImageId = null, initialImage = null, articleId = null, availableMedia = [], readOnly = false }: { initialImageId?: string | null; initialImage?: ExistingImage; articleId?: string | null; availableMedia?: AvailableImage[]; readOnly?: boolean }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [imageId, setImageId] = useState<string | null>(initialImageId);
   const [preview, setPreview] = useState<string | null>(initialImage?.path || null);
@@ -126,7 +126,7 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
               <div key={media.id} style={{ border: "1px solid #dce1e7", borderRadius: 5, padding: 8, display: "grid", gap: 7 }}>
                 <img src={media.path} alt={media.alt || "Previously uploaded image"} style={{ width: "100%", height: 105, objectFit: "cover", borderRadius: 3 }} />
                 <span style={{ color: "#657184", fontSize: 11 }}>{media.created_at ? new Date(media.created_at).toLocaleString() : "Earlier upload"}</span>
-                <button type="button" disabled={busy} onClick={() => useExisting(media.id)} style={{ padding: "8px 9px", background: "#e9edf2", color: "#101f33", border: 0, borderRadius: 4, fontWeight: 700, cursor: busy ? "wait" : "pointer" }}>Use this image</button>
+                <button type="button" disabled={busy || readOnly} onClick={() => useExisting(media.id)} style={{ padding: "8px 9px", background: "#e9edf2", color: "#101f33", border: 0, borderRadius: 4, fontWeight: 700, cursor: busy ? "wait" : "pointer" }}>Use this image</button>
               </div>
             ))}
           </div>
@@ -137,19 +137,19 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
         <p style={{ margin: "5px 0 0", color: "#657184", fontSize: 13 }}>JPG, PNG, or WebP · maximum 4 MB after optimization. Photos are resized to a maximum 1800 px before upload when that reduces file size.</p>
       </div>
       {preview && <img src={preview} alt={alt || "Featured image preview"} style={{ width: "100%", maxHeight: 280, objectFit: "cover", borderRadius: 4 }} />}
-      <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => upload(event.target.files?.[0])} style={{ display: "none" }} aria-label="Choose a featured image" />
+      <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || readOnly} onChange={(event) => upload(event.target.files?.[0])} style={{ display: "none" }} aria-label="Choose a featured image" />
       <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", padding: 14, background: "#f7f8fa", border: "1px dashed #b9c3cf", borderRadius: 6 }}>
-        <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} style={{ display: "inline-flex", alignItems: "center", gap: 9, padding: "11px 16px", background: "#101f33", color: "#fff", border: 0, borderRadius: 5, fontSize: 13, fontWeight: 800, cursor: busy ? "wait" : "pointer", opacity: busy ? 0.65 : 1 }}>
+        <button type="button" disabled={busy || readOnly} onClick={() => fileInput.current?.click()} style={{ display: "inline-flex", alignItems: "center", gap: 9, padding: "11px 16px", background: "#101f33", color: "#fff", border: 0, borderRadius: 5, fontSize: 13, fontWeight: 800, cursor: busy ? "wait" : "pointer", opacity: busy ? 0.65 : 1 }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m17 8-5-5-5 5M12 3v12" /></svg>
           {preview ? "Replace image" : "Choose a photo"}
         </button>
         <span style={{ color: "#657184", fontSize: 12 }}>Select a JPG, PNG, or WebP file from your computer.</span>
       </div>
-      <label style={label}>Image description<input name="image_description" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Explain what the photo depicts and whether it is illustrative" style={field} /></label>
-      <label style={label}>Image alt text<input name="image_alt" value={alt} onChange={(event) => setAlt(event.target.value)} placeholder="Describe the visible image for screen readers" style={field} /></label>
-      <label style={label}>Caption<input name="image_caption" value={caption} onChange={(event) => setCaption(event.target.value)} placeholder="Optional caption" style={field} /></label>
-      <label style={label}>Photo credit<input name="image_credit" value={credit} onChange={(event) => setCredit(event.target.value)} placeholder="Photographer or image source" style={field} /></label>
-      <label style={label}>Image license / usage rights<input name="image_license" value={license} onChange={(event) => setLicense(event.target.value)} placeholder="Exact license or permission" style={field} /></label>
+      <label style={label}>Image description<input name="image_description" disabled={readOnly} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Explain what the photo depicts and whether it is illustrative" style={field} /></label>
+      <label style={label}>Image alt text<input name="image_alt" disabled={readOnly} value={alt} onChange={(event) => setAlt(event.target.value)} placeholder="Describe the visible image for screen readers" style={field} /></label>
+      <label style={label}>Caption<input name="image_caption" disabled={readOnly} value={caption} onChange={(event) => setCaption(event.target.value)} placeholder="Optional caption" style={field} /></label>
+      <label style={label}>Photo credit<input name="image_credit" disabled={readOnly} value={credit} onChange={(event) => setCredit(event.target.value)} placeholder="Photographer or image source" style={field} /></label>
+      <label style={label}>Image license / usage rights<input name="image_license" disabled={readOnly} value={license} onChange={(event) => setLicense(event.target.value)} placeholder="Exact license or permission" style={field} /></label>
       {busy && <p role="status" aria-live="polite" style={{ margin: 0, color: "#657184" }}>{stage || "Working…"}</p>}
       {message && <p role="status" style={{ margin: 0, color: message.includes("failed") || message.includes("Please") ? "#a11" : "#16713b" }}>{message}</p>}
     </section>
