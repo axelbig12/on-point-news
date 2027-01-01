@@ -2,6 +2,16 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+export function isPreviewReadOnly() {
+  return process.env.VERCEL_ENV === "preview";
+}
+
+export function assertAdminWritesAllowed() {
+  if (isPreviewReadOnly()) {
+    throw new Error("This is a read-only preview. Changes, approvals, publishing, and uploads are disabled until production.");
+  }
+}
+
 export async function serverDb(rememberMe = false) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
