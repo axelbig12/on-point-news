@@ -28,7 +28,7 @@ export default async function Home() {
       .lte("publish_at", now)
       .order("publish_at", { ascending: false })
       .limit(10),
-    db.from("categories").select("name,slug").order("position"),
+    db.from("categories").select("name,slug,parent_id").order("position"),
     db.from("articles")
       .select("id,headline,slug,publish_at,categories(name,slug)")
       .eq("status", "published")
@@ -45,7 +45,7 @@ export default async function Home() {
       .limit(3),
   ]);
   const categories = categoryRows?.length
-    ? categoryRows.map((category) => [category.name, category.slug] as [string, string])
+    ? categoryRows.filter((category) => !category.parent_id).map((category) => [category.name, category.slug] as [string, string])
     : defaultCategories;
 
   const lead = stories?.[0];
