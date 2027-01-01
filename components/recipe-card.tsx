@@ -37,7 +37,7 @@ export default function RecipeCard({ recipe, title }: { recipe: RecipeData; titl
       <strong>Ingredients</strong>
       <div style={{display:"flex",alignItems:"center",gap:7,fontSize:13}}>
         <span>Servings</span>
-        {[0.5,1,2].map(factor=><button key={factor} type="button" onClick={()=>setServings(Math.max(1,Math.round(base*factor)))} aria-pressed={servings===Math.max(1,Math.round(base*factor))} style={{padding:"7px 10px",border:"1px solid #cbd2dc",borderRadius:4,background:servings===Math.max(1,Math.round(base*factor))?"#101f33":"#fff",color:servings===Math.max(1,Math.round(base*factor))?"#fff":"#172334",fontWeight:800}}>{factor===0.5?"½×":factor===1?"1×":"2×"}</button>)}
+        {[0.5,1,2].map(factor=><button key={factor} type="button" onClick={()=>setServings(Math.max(0.5,base*factor))} aria-pressed={servings===Math.max(0.5,base*factor)} style={{padding:"7px 10px",border:"1px solid #cbd2dc",borderRadius:4,background:servings===Math.max(1,Math.round(base*factor))?"#101f33":"#fff",color:servings===Math.max(1,Math.round(base*factor))?"#fff":"#172334",fontWeight:800}}>{factor===0.5?"½×":factor===1?"1×":"2×"}</button>)}
       </div>
     </div>
     <p style={{fontSize:12,color:"#657184",margin:"8px 0 14px"}}>Showing quantities for {servings} {servings===1?"serving":"servings"}.</p>
