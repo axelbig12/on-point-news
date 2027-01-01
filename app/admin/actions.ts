@@ -11,7 +11,7 @@ const fail=(id:string,msg:string):never=>redirect("/admin/"+id+"?error="+encodeU
 
 function recipeDataFromForm(form:FormData) {
   if (!form.has("recipe_enabled")) return null;
-  const lines=(key:string)=>val(form,key).split("\\n").map(x=>x.trim()).filter(Boolean);
+  const lines=(key:string)=>val(form,key).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const ingredients=lines("recipe_ingredients").map(line=>{
     const [rawAmount,unit,...rest]=line.split("|").map(x=>x.trim());
     const name=rest.join(" | ");
