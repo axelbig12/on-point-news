@@ -5,7 +5,7 @@ const siteUrl = "https://on-point-news-7lei.vercel.app";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const homepage: MetadataRoute.Sitemap = [
-    { url: siteUrl, lastModified: new Date(), changeFrequency: "hourly", priority: 1 },
+    { url: siteUrl, changeFrequency: "hourly", priority: 1 },
   ];
 
   try {
@@ -34,7 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       })),
       ...(stories ?? []).map((story) => ({
         url: `${siteUrl}/article/${story.slug}`,
-        lastModified: new Date(story.updated_at || story.publish_at),
+        lastModified: new Date(Math.max(new Date(story.publish_at).getTime(), new Date(story.updated_at || story.publish_at).getTime())),
         changeFrequency: "weekly" as const,
         priority: 0.8,
       })),
