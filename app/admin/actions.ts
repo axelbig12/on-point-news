@@ -23,14 +23,13 @@ function recipeDataFromForm(form:FormData) {
     prep_time:val(form,"recipe_prep_time")||undefined,
     cook_time:val(form,"recipe_cook_time")||undefined,
     total_time:val(form,"recipe_total_time")||undefined,
-    servings:Number(val(form,"recipe_servings"))||undefined,
+    servings:Number(val(form,"recipe_servings))||undefined,
     yield:val(form,"recipe_yield")||undefined,
     ingredients,directions,
     notes:val(form,"recipe_notes")||undefined,
     nutrition:val(form,"recipe_nutrition")||undefined
   };
 }
-
 
 export async function createDraft(form:FormData) {
   const {db,user}=await requireAdmin();
@@ -41,7 +40,7 @@ export async function createDraft(form:FormData) {
   if(!author) redirect("/admin/new?error=Newsroom+author+profile+is+missing");
   const {data,error}=await db.from("articles").insert({headline,body,category_id,image_id,author_id:author.id,slug,status:"draft",is_breaking,is_featured,...(form.has("recipe_enabled")?{recipe_data}:{})}).select("id").single();
   if(error) redirect("/admin/new?error="+encodeURIComponent(error.message));
-  if(image_id){const {error:mediaError}=await db.from("media").update({alt:val(form,"image_alt"),caption:val(form,"image_caption")||null,credit:val(form,"image_credit"),license:val(form,"image_license")||"Not specified"}).eq("id",image_id);if(mediaError) redirect("/admin/new?error="+encodeURIComponent(mediaError.message));}
+  if(image_id){const {error:mediaError}=await db.from("media").update({alt:val(form,"image_alt"),description:val(form,"image_description")||null,caption:val(form,"image_caption")||null,credit:val(form,"image_credit"),license:val(form,"image_license")||"Not specified"}).eq("id",image_id);if(mediaError) redirect("/admin/new?error="+encodeURIComponent(mediaError.message));}
   revalidatePath("/");
   redirect("/admin/"+data.id);
 }
@@ -80,37 +79,51 @@ export async function saveDraft(form:FormData) {
   const {data:existing,error:lookupError}=await db.from("articles").select("status,slug").eq("id",id).maybeSingle();
   if(lookupError) fail(id,lookupError.message);
   if(!existing) fail(id,"This article could not be found.");
-  const nextStatus=existing?.status==="published"?"published":"draft";
+  const nextStatus=existing.status==="published"?"published":existing.status==="approved"?"approved":"draft";
   const {error}=await db.from("articles").update({headline,body,category_id,image_id,subtitle:val(form,"subtitle")||null,status:nextStatus,is_breaking:form.has("is_breaking"),is_featured:form.has("is_featured"),...(form.has("recipe_enabled")?{recipe_data}:{})}).eq("id",id);
   if(error) fail(id,error.message);
-  if(image_id){const {error:mediaError}=await db.from("media").update({alt:val(form,"image_alt"),caption:val(form,"image_caption")||null,credit:val(form,"image_credit")}).eq("id",image_id);if(mediaError) fail(id,mediaError.message);}
+  if(image_id){const {error:mediaError}=await db.from("media").update({alt:val(form,"image_alt"),description:val(form,"image_description")||null,caption:val(form,"image_caption")||null,credit:val(form,"image_credit"),license:val(form,"image_license")||"Not specified"}).eq("id",image_id);if(mediaError) fail(id,mediaError.message);}
   revalidatePath("/");
-  if(existing?.slug) revalidatePath("/article/"+existing.slug);
-  if(existing?.status === "published" && existing.slug) await submitIndexNowUrls([`${siteUrl}/article/${existing.slug}`]);
+  if(existing.slug) revalidatePath("/article/"+existing.slug);
+  if(existing.status === "published" && existing.slug) await submitIndexNowUrls([`${siteUrl}/article/${existing.slug}`]);
   redirect("/admin/"+id+"?saved=1");
 }
 
-export async function publishArticle(form:FormData) {
+export async function approveArticle(form:FormData) {
   const {db,user}=await requireAdmin();
   const id=val(form,"id"), sources=val(form,"sources").split("\n").map(x=>x.trim()).filter(Boolean);
-  if(!form.has("check_sources")||!form.has("check_facts")||!form.has("check_rights")||!sources.length) fail(id,"Complete all checks and add at least one source.");
+  if(!form.has("check_sources")||!form.has("check_facts")||!form.has("check_rights")||!sources.length) fail(id,"Complete all checks and add at least one source before approval.");
+  const {data:article,error:lookupError}=await db.from("articles").select("status").eq("id",id).maybeSingle();
+  if(lookupError) fail(id,lookupError.message);
+  if(!article || article.status==="published") fail(id,"Only an unpublished article can be approved.");
   const {error:sourceDelete}=await db.from("sources").delete().eq("article_id",id);
   if(sourceDelete) fail(id,sourceDelete.message);
   const rows=sources.map(value=>{try{const u=new URL(value);return {article_id:id,name:u.hostname.replace(/^www\./,""),url:value};}catch{return {article_id:id,name:value};}});
   const {error:sourceAdd}=await db.from("sources").insert(rows);
   if(sourceAdd) fail(id,sourceAdd.message);
-  const approval=await db.from("articles").update({status:"approved",approved_by:user.id,approved_at:new Date().toISOString()}).eq("id",id);
-  if(approval.error) fail(id,approval.error.message);
-  const published=await db.from("articles").update({status:"published",publish_at:new Date().toISOString()}).eq("id",id).select("slug").maybeSingle();
-  if(published.error) fail(id,published.error.message);
+  const {error}=await db.from("articles").update({status:"approved",approved_by:user.id,approved_at:new Date().toISOString()}).eq("id",id);
+  if(error) fail(id,error.message);
+  revalidatePath("/admin");
+  redirect("/admin/"+id+"?approved=1");
+}
+
+export async function publishArticle(form:FormData) {
+  const {db}=await requireAdmin();
+  const id=val(form,"id");
+  const {data:article,error:lookupError}=await db.from("articles").select("status,slug,approved_by").eq("id",id).maybeSingle();
+  if(lookupError) fail(id,lookupError.message);
+  if(!article || article.status!=="approved" || !article.approved_by) fail(id,"Approve this article first. Approval and publication are separate steps.");
+  const {data:published,error}=await db.from("articles").update({status:"published",publish_at:new Date().toISOString()}).eq("id",id).eq("status","approved").select("slug").maybeSingle();
+  if(error) fail(id,error.message);
+  if(!published) fail(id,"The article was not published. Confirm it is still approved and try again.");
   revalidatePath("/");
-  if(published.data?.slug) {
-    revalidatePath("/article/"+published.data.slug);
-    await submitIndexNowUrls([`${siteUrl}/article/${published.data.slug}`]);
+  revalidatePath("/admin");
+  if(published.slug) {
+    revalidatePath("/article/"+published.slug);
+    await submitIndexNowUrls([`${siteUrl}/article/${published.slug}`]);
   }
   redirect("/admin?published=1");
 }
-
 
 export async function deletePublishedArticle(form:FormData) {
   const {db}=await requireAdmin();
@@ -132,14 +145,13 @@ export async function deletePublishedArticle(form:FormData) {
   redirect("/admin?deleted=1");
 }
 
-
 export async function createCategory(form:FormData) {
   const {db}=await requireAdmin();
   const name=val(form,"name").replace(/\s+/g," ");
   const rawParent=val(form,"parent_id");
   const parent_id=rawParent?Number(rawParent):null;
   if(!name || name.length>40) redirect("/admin/categories?error=Enter+a+category+name+of+40+characters+or+less");
-  if(rawParent && (parent_id === null || !Number.isInteger(parent_id) || parent_id <= 0)) redirect("/admin/categories?error=Invalid+parent+category");
+  if(rawParent && (parent_id===null || !Number.isInteger(parent_id) || parent_id<=0)) redirect("/admin/categories?error=Invalid+parent+category");
   if(parent_id!==null){
     const {data:parent,error:parentError}=await db.from("categories").select("id,parent_id").eq("id",parent_id).maybeSingle();
     if(parentError || !parent || parent.parent_id!==null) redirect("/admin/categories?error=Choose+a+top-level+parent+category");
