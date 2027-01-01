@@ -37,7 +37,8 @@ Every website/code change must be reviewed on a Vercel Preview Deployment before
 ## Current release candidate — Story Desk and media workflow
 
 - [x] Fix the original nullable article lookup and repair preview-only formatting issues.
-- [ ] Pass fresh CI typecheck and Vercel production-build validation.
+- [x] GitHub Actions TypeScript check passed on the updated feature code (run 53202356617).
+- [ ] Complete Vercel production-build validation on a preview deployment.
 - [x] Add preview read-only guards to admin server actions and disable normal article/media write controls in preview UI.
 - [ ] Apply the additive article-media migration only after production-release approval, or establish an isolated staging database for functional preview testing.
 - [ ] Verify the preview build and manually confirm attempted UI writes are rejected before inviting owner review.
