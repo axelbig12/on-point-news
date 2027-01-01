@@ -11,7 +11,7 @@ export default async function EditArticle({params,searchParams}:{params:Promise<
   const [{data:article},{data:categories},{data:allMedia},{data:linkedImages}]=await Promise.all([
     db.from("articles").select("id,headline,subtitle,body,category_id,status,image_id,is_breaking,is_featured,media(path,alt,caption,credit)").eq("id",id).maybeSingle(),
     db.from("categories").select("id,name").order("position"),
-    db.from("media").select("id,path,alt,caption,credit,created_at").order("created_at",{ascending:false}).limit(30),
+    db.from("media").select("id,path,alt,caption,credit,license").limit(30),
     db.from("articles").select("image_id").not("image_id","is",null)
   ]);
   if(!article) notFound();
