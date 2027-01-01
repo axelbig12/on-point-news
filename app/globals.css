@@ -230,7 +230,7 @@ button,a,input[type="button"],input[type="submit"]{-webkit-tap-highlight-color:t
 .article-shell>h1{max-width:760px;color:#101f33}
 .article-shell>figure img{display:block;width:100%;height:auto;max-height:none!important;object-fit:contain!important;background:#f3f5f7}
 .article-byline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;line-height:1.7}
-.article-body{max-width:720px;margin:30px auto 0;font:19px/1.9 Georgia,"Times New Roman",serif;color:#263548;white-space:pre-wrap;overflow-wrap:anywhere}
+.article-body{max-width:720px;margin:30px auto 0;font:19px/1.9 Georgia,"Times New Roman",serif;color:#263548;white-space:normal;overflow-wrap:anywhere}.article-body p{margin:0 0 1.15em}.article-body p:last-child{margin-bottom:0}
 .article-body::selection{background:#f6dadd}
 .article-shell section[aria-label="Share this article"] a{min-height:42px;display:inline-flex;align-items:center;justify-content:center}
 .article-shell a:focus-visible{outline:3px solid rgba(201,35,50,.4);outline-offset:3px}
