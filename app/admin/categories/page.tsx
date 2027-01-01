@@ -5,7 +5,7 @@ import { createCategory } from "../actions";
 export default async function ManageCategories({searchParams}:{searchParams:Promise<{created?:string,error?:string}>}) {
   const params=await searchParams;
   const {db}=await requireAdmin();
-  const {data:categories,error}=await db.from("categories").select("id,name,slug,position").order("position");
+  const {data:categories,error}=await db.from("categories").select("id,name,slug,position,parent_id").order("position");
   return (
     <main style={{maxWidth:850,margin:"48px auto",padding:24,fontFamily:"Arial,sans-serif",color:"#172334"}}>
       <Link href="/admin" style={{color:"#c92332",fontWeight:800,textDecoration:"none"}}>← Newsroom</Link>
@@ -14,7 +14,7 @@ export default async function ManageCategories({searchParams}:{searchParams:Prom
       {params.created&&<p role="status" style={{background:"#e9f7ee",padding:12,color:"#185b37"}}>Category created successfully.</p>}
       {(params.error||error)&&<p role="alert" style={{background:"#fff1f2",padding:12,color:"#8f1d2c"}}>{params.error||error?.message}</p>}
       <form action={createCategory} style={{display:"flex",gap:10,alignItems:"end",flexWrap:"wrap",padding:"20px 0",borderTop:"3px solid #101f33",borderBottom:"1px solid #dce1e7"}}>
-        <label style={{flex:"1 1 240px",fontWeight:800,fontSize:13}}>New category name<input name="name" maxLength={40} required placeholder="e.g. Science" style={{display:"block",width:"100%",padding:12,border:"1px solid #ccd3dc",borderRadius:4,marginTop:7}}/></label>
+        <label style={{flex:"1 1 240px",fontWeight:800,fontSize:13}}>New category name<input name="name" maxLength={40} required placeholder="e.g. Science" style={{display:"block",width:"100%",padding:12,border:"1px solid #ccd3dc",borderRadius:4,marginTop:7}}/></label><label style={{flex:"1 1 220px",fontWeight:800,fontSize:13}}>Parent category<select name="parent_id" defaultValue="" style={{display:"block",width:"100%",padding:12,border:"1px solid #ccd3dc",borderRadius:4,marginTop:7}}><option value="">Top-level category</option>{(categories||[]).filter((c:any)=>!c.parent_id).map((c:any)=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <button type="submit" style={{padding:"13px 18px",background:"#c92332",color:"#fff",border:0,borderRadius:4,fontWeight:900}}>Add category</button>
       </form>
       <section style={{marginTop:24}}>
