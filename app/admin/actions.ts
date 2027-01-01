@@ -154,6 +154,85 @@ export async function deletePublishedArticle(form:FormData) {
   redirect("/admin?deleted=1");
 }
 
+export async function addArticleMedia(form:FormData) {
+  const {db}=await requireAdmin();
+  assertAdminWritesAllowed();
+  const articleId=val(form,"article_id");
+  const assetType=val(form,"asset_type");
+  const placement=val(form,"placement");
+  const mediaId=val(form,"media_id")||null;
+  const rawUrl=val(form,"external_url");
+  const caption=val(form,"caption")||null;
+  const paragraphIndex=Math.max(1,Math.min(100,Number(val(form,"paragraph_index"))||1));
+  if(!articleId) throw new Error("Missing article ID.");
+  const {data:article,error:articleError}=await db.from("articles").select("slug,status").eq("id",articleId).maybeSingle();
+  if(articleError || !article) throw new Error(articleError?.message || "Article not found.");
+  if(article.status==="published") throw new Error("Supporting media can only be changed on unpublished articles.");
+  if(assetType==="image") {
+    if(!mediaId || !["inline","gallery"].includes(placement)) throw new Error("Choose an image and a valid placement.");
+    const {data:media,error}=await db.from("media").select("id").eq("id",mediaId).maybeSingle();
+    if(error || !media) throw new Error("Selected image was not found.");
+  } else if(assetType==="video") {
+    let url:URL;
+    try { url=new URL(rawUrl); } catch { throw new Error("Enter a valid YouTube or Vimeo URL."); }
+    const host=url.hostname.toLowerCase().replace(/^www\./,"");
+    if(!["youtube.com","youtu.be","m.youtube.com","vimeo.com"].includes(host) || url.protocol!=="https:") throw new Error("Only HTTPS YouTube and Vimeo links are supported. Video files are not uploaded to the image-only storage bucket.");
+  } else throw new Error("Unsupported media type.");
+  const {data:last,error:lastError}=await db.from("article_media").select("sort_order").eq("article_id",articleId).eq("placement",placement).order("sort_order",{ascending:false}).limit(1).maybeSingle();
+  if(lastError) throw new Error(lastError.message);
+  const {error}=await db.from("article_media").insert({
+    article_id:articleId,
+    asset_type:assetType,
+    placement,
+    media_id:assetType==="image"?mediaId:null,
+    external_url:assetType==="video"?rawUrl:null,
+    caption,
+    paragraph_index:assetType==="image" && placement==="inline"?paragraphIndex:1,
+    sort_order:(last?.sort_order??-1)+1
+  });
+  if(error) throw new Error(error.message);
+  revalidatePath("/article/"+article.slug);
+  redirect("/admin/"+articleId+"?media=added");
+}
+
+export async function moveArticleMedia(form:FormData) {
+  const {db}=await requireAdmin();
+  assertAdminWritesAllowed();
+  const id=val(form,"asset_id"), direction=val(form,"direction");
+  if(!id || !["up","down"].includes(direction)) throw new Error("Invalid media reorder request.");
+  const {data:asset,error}=await db.from("article_media").select("id,article_id,placement,sort_order,articles(status,slug)").eq("id",id).maybeSingle();
+  if(error || !asset) throw new Error(error?.message || "Media item not found.");
+  const article=Array.isArray(asset.articles)?asset.articles[0]:asset.articles;
+  if(article?.status==="published") throw new Error("Published article media cannot be changed from this editor.");
+  const {data:items,error:listError}=await db.from("article_media").select("id,sort_order").eq("article_id",asset.article_id).eq("placement",asset.placement).order("sort_order");
+  if(listError) throw new Error(listError.message);
+  const index=(items||[]).findIndex(item=>item.id===id), target=index+(direction==="up"?-1:1);
+  if(index<0 || target<0 || target>=(items||[]).length) return;
+  const current=items![index], other=items![target];
+  const results=await Promise.all([
+    db.from("article_media").update({sort_order:other.sort_order}).eq("id",current.id),
+    db.from("article_media").update({sort_order:current.sort_order}).eq("id",other.id)
+  ]);
+  const failed=results.find(result=>result.error);
+  if(failed?.error) throw new Error(failed.error.message);
+  revalidatePath("/article/"+article?.slug);
+  redirect("/admin/"+asset.article_id+"?media=reordered");
+}
+
+export async function removeArticleMedia(form:FormData) {
+  const {db}=await requireAdmin();
+  assertAdminWritesAllowed();
+  const id=val(form,"asset_id");
+  const {data:asset,error}=await db.from("article_media").select("article_id,articles(status,slug)").eq("id",id).maybeSingle();
+  if(error || !asset) throw new Error(error?.message || "Media item not found.");
+  const article=Array.isArray(asset.articles)?asset.articles[0]:asset.articles;
+  if(article?.status==="published") throw new Error("Published article media cannot be changed from this editor.");
+  const {error:deleteError}=await db.from("article_media").delete().eq("id",id);
+  if(deleteError) throw new Error(deleteError.message);
+  revalidatePath("/article/"+article?.slug);
+  redirect("/admin/"+asset.article_id+"?media=removed");
+}
+
 export async function createCategory(form:FormData) {
   const {db}=await requireAdmin();
   assertAdminWritesAllowed();
