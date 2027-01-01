@@ -66,7 +66,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
       <section className="editorial-reminder" style={{ display: "flex", alignItems: "center", gap: 15, margin: "23px 0 27px", padding: 18, background: "#f3f5f7", borderLeft: "4px solid #c92332" }}>
         <div aria-hidden="true" style={{ width: 36, height: 36, flex: "0 0 36px", display: "grid", placeItems: "center", borderRadius: "50%", background: "#fff", color: "#c92332", fontSize: 18, fontWeight: 900 }}>✓</div>
-        <div><strong style={{ display: "block", font: "bold 17px Georgia,serif" }}>You are the final editor.</strong><span style={{ color: "#657184", fontSize: 13, lineHeight: 1.6 }}>Stories stay private until you explicitly approve and publish them. Keep checking sources, facts and image rights before release.</span></div>
+        <div><strong style={{ display: "block", font: "bold 17px Georgia,serif" }}>You are the final editor.</strong><span style={{ color: "#657184", fontSize: 13, lineHeight: 1.6 }}>Approval and publication are separate. Approve a story when your checks are complete; it stays private until you explicitly choose to publish it.</span></div>
       </section>
 
       <section>
