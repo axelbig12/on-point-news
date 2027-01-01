@@ -22,10 +22,11 @@ function amountText(value: number) {
 export default function RecipeCard({ recipe, title }: { recipe: RecipeData; title: string }) {
   const base = Math.max(1, Number(recipe.servings) || 1);
   const [servings, setServings] = useState(base);
+  const [checkedIngredients, setCheckedIngredients] = useState<number[]>([]);
   const multiplier = servings / base;
   const ingredients = recipe.ingredients || [];
   return <section className="recipe-card" aria-labelledby="recipe-card-title" style={{margin:"42px 0",padding:24,border:"1px solid #dce1e7",borderTop:"5px solid #c92332",borderRadius:8,background:"#fff"}}>
-    <p style={{fontSize:10,fontWeight:900,letterSpacing:".16em",color:"#c92332",margin:0}}>ON POINT FOOD · RECIPE</p>
+    <p style={{fontSize:10,fontWeight:900,letterSpacing:".16em",color:"#c92332",margin:0}}>🍴 ON POINT FOOD · LET’S MAKE IT</p>
     <h2 id="recipe-card-title" style={{font:"bold clamp(27px,4vw,36px) Georgia,serif",margin:"8px 0"}}>{title}</h2>
     <div style={{display:"flex",gap:18,flexWrap:"wrap",color:"#657184",fontSize:13,marginBottom:20}}>
       {recipe.prep_time && <span><b>Prep:</b> {recipe.prep_time}</span>}
@@ -34,9 +35,9 @@ export default function RecipeCard({ recipe, title }: { recipe: RecipeData; titl
       {recipe.yield && <span><b>Yield:</b> {recipe.yield}</span>}
     </div>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",padding:"14px 0",borderTop:"1px solid #dce1e7",borderBottom:"1px solid #dce1e7"}}>
-      <strong>Ingredients</strong>
+      <strong>🛒 Ingredients</strong>
       <div style={{display:"flex",alignItems:"center",gap:7,fontSize:13}}>
-        <span>Servings</span>
+        <span>Scale it:</span>
         {[0.5,1,2].map(factor=><button key={factor} type="button" onClick={()=>setServings(Math.max(0.5,base*factor))} aria-pressed={servings===Math.max(0.5,base*factor)} style={{padding:"7px 10px",border:"1px solid #cbd2dc",borderRadius:4,background:servings===Math.max(1,Math.round(base*factor))?"#101f33":"#fff",color:servings===Math.max(1,Math.round(base*factor))?"#fff":"#172334",fontWeight:800}}>{factor===0.5?"½×":factor===1?"1×":"2×"}</button>)}
       </div>
     </div>
@@ -50,12 +51,12 @@ export default function RecipeCard({ recipe, title }: { recipe: RecipeData; titl
       })}
     </ul>
     {!!recipe.directions?.length && <div style={{marginTop:28}}>
-      <h3 style={{font:"bold 23px Georgia,serif",margin:"0 0 14px"}}>Directions</h3>
+      <h3 style={{font:"bold 23px Georgia,serif",margin:"0 0 14px"}}>👩‍🍳 Directions</h3>
       <ol style={{paddingLeft:22,display:"grid",gap:15,lineHeight:1.7}}>
         {recipe.directions.map((step,index)=><li key={index} style={{paddingLeft:5}}>{step}</li>)}
       </ol>
     </div>}
-    {recipe.notes && <div style={{marginTop:24,padding:16,background:"#f3f5f7",borderLeft:"3px solid #101f33"}}><h3 style={{margin:"0 0 7px",font:"bold 17px Georgia,serif"}}>Cook’s Notes</h3><p style={{margin:0,lineHeight:1.7,color:"#465365"}}>{recipe.notes}</p></div>}
-    {recipe.nutrition && <div style={{marginTop:20,paddingTop:16,borderTop:"1px solid #dce1e7"}}><h3 style={{font:"bold 17px Georgia,serif",margin:"0 0 6px"}}>Nutrition Information</h3><p style={{fontSize:13,color:"#657184",margin:0}}>{recipe.nutrition}</p></div>}
+    {recipe.notes && <div style={{marginTop:24,padding:16,background:"#f3f5f7",borderLeft:"3px solid #101f33"}}><h3 style={{margin:"0 0 7px",font:"bold 17px Georgia,serif"}}>💡 Cook’s Notes</h3><p style={{margin:0,lineHeight:1.7,color:"#465365"}}>{recipe.notes}</p></div>}
+    {ingredients.length>0&&<p style={{fontSize:11,color:"#657184",margin:"18px 0 0"}}>☑️ {checkedIngredients.length} of {ingredients.length} ingredients checked off.</p>}\n    {recipe.nutrition && <div style={{marginTop:20,paddingTop:16,borderTop:"1px solid #dce1e7"}}><h3 style={{font:"bold 17px Georgia,serif",margin:"0 0 6px"}}>Nutrition Information</h3><p style={{fontSize:13,color:"#657184",margin:0}}>{recipe.nutrition}</p></div>}
   </section>;
 }
