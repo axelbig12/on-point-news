@@ -61,6 +61,7 @@ export default function RecipeCard({ recipe, title }: { recipe: RecipeData; titl
       </ol>
     </div>}
     {recipe.notes && <div style={{marginTop:24,padding:16,background:"#f3f5f7",borderLeft:"3px solid #101f33"}}><h3 style={{margin:"0 0 7px",font:"bold 17px Georgia,serif"}}>💡 Cook’s Notes</h3><p style={{margin:0,lineHeight:1.7,color:"#465365"}}>{recipe.notes}</p></div>}
-    {ingredients.length>0&&<p style={{fontSize:11,color:"#657184",margin:"18px 0 0"}}>☑️ {checkedIngredients.length} of {ingredients.length} ingredients checked off.</p>}\n    {recipe.nutrition && <div style={{marginTop:20,paddingTop:16,borderTop:"1px solid #dce1e7"}}><h3 style={{font:"bold 17px Georgia,serif",margin:"0 0 6px"}}>Nutrition Information</h3><p style={{fontSize:13,color:"#657184",margin:0}}>{recipe.nutrition}</p></div>}
+    {ingredients.length>0&&<p style={{fontSize:11,color:"#657184",margin:"18px 0 0"}}>☑️ {checkedIngredients.length} of {ingredients.length} ingredients checked off.</p>}
+    {recipe.nutrition && <div style={{marginTop:20,paddingTop:16,borderTop:"1px solid #dce1e7"}}><h3 style={{font:"bold 17px Georgia,serif",margin:"0 0 6px"}}>Nutrition Information</h3><p style={{fontSize:13,color:"#657184",margin:0}}>{recipe.nutrition}</p></div>}
   </section>;
 }
