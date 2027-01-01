@@ -116,7 +116,7 @@ export async function createCategory(form:FormData) {
   const rawParent=val(form,"parent_id");
   const parent_id=rawParent?Number(rawParent):null;
   if(!name || name.length>40) redirect("/admin/categories?error=Enter+a+category+name+of+40+characters+or+less");
-  if(rawParent && (!Number.isInteger(parent_id) || parent_id <= 0)) redirect("/admin/categories?error=Invalid+parent+category");
+  if(rawParent && (parent_id === null || !Number.isInteger(parent_id) || parent_id <= 0)) redirect("/admin/categories?error=Invalid+parent+category");
   if(parent_id!==null){
     const {data:parent,error:parentError}=await db.from("categories").select("id,parent_id").eq("id",parent_id).maybeSingle();
     if(parentError || !parent || parent.parent_id!==null) redirect("/admin/categories?error=Choose+a+top-level+parent+category");
