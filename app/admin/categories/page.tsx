@@ -20,9 +20,16 @@ export default async function ManageCategories({searchParams}:{searchParams:Prom
       <section style={{marginTop:24}}>
         <h2 style={{font:"bold 23px Georgia,serif"}}>Current categories</h2>
         <div style={{borderTop:"1px solid #dce1e7"}}>
-          {(categories||[]).map((category)=>(
-            <div key={category.id} style={{display:"flex",justifyContent:"space-between",gap:12,padding:"14px 4px",borderBottom:"1px solid #dce1e7"}}>
-              <strong>{category.name}</strong><span style={{color:"#657184",fontSize:12}}>/category/{category.slug}</span>
+          {(categories||[]).filter((category:any)=>!category.parent_id).map((parent:any)=>(
+            <div key={parent.id}>
+              <div style={{display:"flex",justifyContent:"space-between",gap:12,padding:"14px 4px",borderBottom:"1px solid #dce1e7"}}>
+                <strong>{parent.name}</strong><span style={{color:"#657184",fontSize:12}}>/category/{parent.slug}</span>
+              </div>
+              {(categories||[]).filter((child:any)=>child.parent_id===parent.id).map((child:any)=>(
+                <div key={child.id} style={{display:"flex",justifyContent:"space-between",gap:12,padding:"12px 4px 12px 24px",borderBottom:"1px solid #dce1e7",background:"#f8f9fb"}}>
+                  <strong style={{fontWeight:600}}>↳ {child.name}</strong><span style={{color:"#657184",fontSize:12}}>/category/{child.slug}</span>
+                </div>
+              ))}
             </div>
           ))}
           {!categories?.length&&<p style={{color:"#657184"}}>No categories found.</p>}
