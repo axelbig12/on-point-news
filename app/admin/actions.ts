@@ -23,7 +23,7 @@ function recipeDataFromForm(form:FormData) {
     prep_time:val(form,"recipe_prep_time")||undefined,
     cook_time:val(form,"recipe_cook_time")||undefined,
     total_time:val(form,"recipe_total_time")||undefined,
-    servings:Number(val(form,"recipe_servings))||undefined,
+    servings:Number(val(form,"recipe_servings"))||undefined,
     yield:val(form,"recipe_yield")||undefined,
     ingredients,directions,
     notes:val(form,"recipe_notes")||undefined,
