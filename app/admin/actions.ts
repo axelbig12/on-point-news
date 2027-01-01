@@ -78,14 +78,16 @@ export async function saveDraft(form:FormData) {
   if(!headline||!body||!category_id) fail(id,"Headline, category and story are required.");
   const {data:existing,error:lookupError}=await db.from("articles").select("status,slug").eq("id",id).maybeSingle();
   if(lookupError) fail(id,lookupError.message);
-  if(!existing) return fail(id,"This article could not be found.");
-  const nextStatus=existing.status==="published"?"published":existing.status==="approved"?"approved":"draft";
+  const existingStatus=existing?.status ?? null;
+  const existingSlug=existing?.slug ?? null;
+  if(!existingStatus) fail(id,"This article could not be found.");
+  const nextStatus=existingStatus==="published"?"published":existingStatus==="approved"?"approved":"draft";
   const {error}=await db.from("articles").update({headline,body,category_id,image_id,subtitle:val(form,"subtitle")||null,status:nextStatus,is_breaking:form.has("is_breaking"),is_featured:form.has("is_featured"),...(form.has("recipe_enabled")?{recipe_data}:{})}).eq("id",id);
   if(error) fail(id,error.message);
   if(image_id){const {error:mediaError}=await db.from("media").update({alt:val(form,"image_alt"),description:val(form,"image_description")||null,caption:val(form,"image_caption")||null,credit:val(form,"image_credit"),license:val(form,"image_license")||"Not specified"}).eq("id",image_id);if(mediaError) fail(id,mediaError.message);}
   revalidatePath("/");
-  if(existing.slug) revalidatePath("/article/"+existing.slug);
-  if(existing.status === "published" && existing.slug) await submitIndexNowUrls([`${siteUrl}/article/${existing.slug}`]);
+  if(existingSlug) revalidatePath("/article/"+existingSlug);
+  if(existingStatus==="published" && existingSlug) await submitIndexNowUrls([`${siteUrl}/article/${existingSlug}`]);
   redirect("/admin/"+id+"?saved=1");
 }
 
