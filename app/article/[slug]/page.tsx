@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { publicDb } from "@/lib/supabase/public";
 import ArticleViewTracker from "@/components/article-view-tracker";
+import RecipeCard from "@/components/recipe-card";
 
 const siteUrl = "https://on-point-news-7lei.vercel.app";
 
@@ -46,7 +47,7 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
   const { slug } = await params;
   const db = publicDb();
   const { data: a } = await db.from("articles")
-    .select("id,headline,subtitle,seo_description,body,publish_at,updated_at,slug,category_id,categories(name,slug),authors(name),sources(name,url),media(path,alt,caption,credit)")
+    .select("id,headline,subtitle,seo_description,body,publish_at,updated_at,slug,category_id,recipe_data,categories(name,slug),authors(name),sources(name,url),media(path,alt,caption,credit)")
     .eq("slug", slug).eq("status", "published").lte("publish_at", new Date().toISOString()).maybeSingle();
   if (!a) notFound();
   const media = a.media as any;
@@ -67,7 +68,23 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
   const shareUrl = encodeURIComponent(articleUrl);
   const shareTitle = encodeURIComponent(a.headline);
   const articleImage = media?.path ? (media.path.startsWith("http") ? media.path : new URL(media.path, siteUrl).toString()) : `${siteUrl}/article/${a.slug}/opengraph-image`;
-  const articleStructuredData = {
+  const recipe = (a as any).recipe_data;
+  const articleStructuredData = recipe ? {
+    "@context": "https://schema.org",
+    "@type": "Recipe",
+    name: a.headline,
+    description: a.seo_description || a.subtitle || a.headline,
+    author: { "@type": "Organization", name: author?.name || "On Point News" },
+    datePublished: a.publish_at,
+    ...(articleImage ? { image: [articleImage] } : {}),
+    ...(recipe.prep_time ? { prepTime: recipe.prep_time } : {}),
+    ...(recipe.cook_time ? { cookTime: recipe.cook_time } : {}),
+    ...(recipe.total_time ? { totalTime: recipe.total_time } : {}),
+    ...(recipe.yield ? { recipeYield: recipe.yield } : {}),
+    ...(recipe.ingredients?.length ? { recipeIngredient: recipe.ingredients.map((x:any)=>[x.amount??x.quantity,x.unit,x.name].filter(Boolean).join(" ")) } : {}),
+    ...(recipe.directions?.length ? { recipeInstructions: recipe.directions.map((text:string)=>({ "@type":"HowToStep", text })) } : {}),
+    ...(recipe.nutrition ? { nutrition: { "@type":"NutritionInformation", description: recipe.nutrition } } : {}),
+  } : {
     "@context": "https://schema.org",
     "@type": "NewsArticle",
     headline: a.headline,
