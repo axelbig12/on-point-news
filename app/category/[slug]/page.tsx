@@ -78,7 +78,7 @@ export default async function CategoryPage({params}:{params:Promise<{slug:string
         <div>
           <h2 style={{font:"bold clamp(27px,3vw,38px)/1.12 Georgia,serif",margin:"0 0 12px"}}><Link href={"/article/"+featured.slug} style={{color:"#172334",textDecoration:"none"}}>{featured.headline}</Link></h2>
           {featured.subtitle&&<p style={{color:"#657184",lineHeight:1.7}}>{featured.subtitle}</p>}
-          <p style={{fontSize:11,color:"#657184"}}>{featured.authors?.name||"On Point News"} · {new Date(featured.publish_at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}</p>
+          <p style={{fontSize:11,color:"#657184"}}>{featured.authors?.[0]?.name||"On Point News"} · {new Date(featured.publish_at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}</p>
           <Link href={"/article/"+featured.slug} style={{fontSize:12,fontWeight:900,color:"#c92332",textDecoration:"none"}}>READ STORY →</Link>
         </div>
       </article>
@@ -95,7 +95,7 @@ export default async function CategoryPage({params}:{params:Promise<{slug:string
           {story.media?.[0]?.credit&&<p style={{fontSize:10,color:"#7a8491",margin:"0 0 10px"}}>Photo: {story.media[0].credit}</p>}
           <h3 style={{font:"bold 22px/1.2 Georgia,serif",margin:"8px 0 12px"}}><Link href={"/article/"+story.slug} style={{color:"#172334",textDecoration:"none"}}>{story.headline}</Link></h3>
           {story.subtitle&&<p style={{fontSize:14,color:"#657184",lineHeight:1.6}}>{story.subtitle}</p>}
-          <p style={{fontSize:11,color:"#657184"}}>{story.authors?.name||"On Point News"} · {new Date(story.publish_at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}</p>
+          <p style={{fontSize:11,color:"#657184"}}>{story.authors?.[0]?.name||"On Point News"} · {new Date(story.publish_at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}</p>
           <Link href={"/article/"+story.slug} style={{fontSize:12,fontWeight:800,color:"#c92332",textDecoration:"none"}}>READ STORY →</Link>
         </article>)}
       </div>:<div style={{marginTop:18,padding:28,background:"#f3f5f7",borderLeft:"4px solid #c92332"}}>
