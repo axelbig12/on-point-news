@@ -13,10 +13,10 @@ function videoEmbedUrl(value: string) {
   try {
     const url = new URL(value);
     const host = url.hostname.toLowerCase().replace(/^www\./, "");
-    if (host === "youtu.be") return "https://www.youtube-nocookie.com/embed/" + url.pathname.slice(1);
+    if (host === "youtu.be") { const id = url.pathname.slice(1); return /^[A-Za-z0-9_-]{6,}$/.test(id) ? "https://www.youtube-nocookie.com/embed/" + id : null; }
     if (host === "youtube.com" || host === "m.youtube.com") {
       const id = url.searchParams.get("v") || url.pathname.match(/\/embed\/([^/]+)/)?.[1];
-      return id ? "https://www.youtube-nocookie.com/embed/" + id : null;
+      return id && /^[A-Za-z0-9_-]{6,}$/.test(id) ? "https://www.youtube-nocookie.com/embed/" + id : null;
     }
     if (host === "vimeo.com") {
       const id = url.pathname.split("/").filter(Boolean)[0];
