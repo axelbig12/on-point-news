@@ -91,7 +91,7 @@ export default async function CategoryPage({params}:{params:Promise<{slug:string
       {remaining.length?<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",borderLeft:"1px solid #dce1e7",borderTop:"1px solid #dce1e7",marginTop:18}}>
         {remaining.map((story:any)=><article key={story.id} style={{padding:20,borderRight:"1px solid #dce1e7",borderBottom:"1px solid #dce1e7"}}>
           {story.media?.[0]?.path&&<Link href={"/article/"+story.slug}><Image src={story.media[0].path} alt={story.media[0].alt||story.headline} width={640} height={360} sizes="(max-width: 768px) 100vw, 33vw" style={{width:"100%",height:"auto",aspectRatio:"16/9",objectFit:"cover",marginBottom:8}}/></Link>}
-          {food&&<Link href={"/category/"+story.categories?.slug} style={{fontSize:10,fontWeight:900,color:"#c92332",textDecoration:"none"}}>{story.categories?.name||"FOOD"}</Link>}
+          {food&&<Link href={"/category/"+story.categories?.[0]?.slug} style={{fontSize:10,fontWeight:900,color:"#c92332",textDecoration:"none"}}>{story.categories?.[0]?.name||"FOOD"}</Link>}
           {story.media?.[0]?.credit&&<p style={{fontSize:10,color:"#7a8491",margin:"0 0 10px"}}>Photo: {story.media[0].credit}</p>}
           <h3 style={{font:"bold 22px/1.2 Georgia,serif",margin:"8px 0 12px"}}><Link href={"/article/"+story.slug} style={{color:"#172334",textDecoration:"none"}}>{story.headline}</Link></h3>
           {story.subtitle&&<p style={{fontSize:14,color:"#657184",lineHeight:1.6}}>{story.subtitle}</p>}
