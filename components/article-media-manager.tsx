@@ -34,6 +34,7 @@ export default function ArticleMediaManager({ articleId, assets, suggestions = [
   async function uploadSupportingImage(file?: File) {
     if (readOnly) { setMessage("Preview mode: uploads are disabled."); return; }
     if (!file) return;
+    if (!alt.trim() || !credit.trim() || !license.trim()) { setMessage("Add alt text, photo credit, and exact usage rights before uploading."); return; }
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setMessage("Choose a JPG, PNG, or WebP photo."); return;
     }
@@ -146,7 +147,7 @@ export default function ArticleMediaManager({ articleId, assets, suggestions = [
     <div style={{display:"grid",gap:9}}>
       <strong>Attached to this article ({assets.length})</strong>
       {!assets.length && <p style={{margin:0,color:"#657184",fontSize:13}}>No supporting photos or videos attached yet.</p>}
-      {sorted.map((asset,index)=>{
+      {sorted.map((asset)=>{
         const media=Array.isArray(asset.media)?asset.media[0]:asset.media;
         const group=sorted.filter(x=>x.placement===asset.placement);
         const groupIndex=group.findIndex(x=>x.id===asset.id);
