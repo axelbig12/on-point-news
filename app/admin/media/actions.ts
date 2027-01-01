@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/supabase/server";
+import { assertAdminWritesAllowed, requireAdmin } from "@/lib/supabase/server";
 
 const value = (form: FormData, key: string) => String(form.get(key) || "").trim();
 
 export async function saveMediaDetails(form: FormData) {
   const { db } = await requireAdmin();
+  assertAdminWritesAllowed();
   const id = value(form, "image_id");
   const alt = value(form, "image_alt");
   const description = value(form, "image_description");
