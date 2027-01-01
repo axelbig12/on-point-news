@@ -44,7 +44,7 @@ export default function AdminImageUpload({ initialImageId = null, initialImage =
       setMessage("Please choose a JPG, PNG, or WebP image.");
       return;
     }
-    if (file.size > 4 * 1024 * 1024) {
+    if (file.size > 4_000_000) {
       setMessage("Image must be 4 MB or smaller.");
       return;
     }
