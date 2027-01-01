@@ -21,11 +21,23 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     db.from("articles").select("id", { count: "exact", head: true }).eq("status", "published"),
     db.from("articles").select("id", { count: "exact", head: true }).eq("status", "scheduled"),
     (() => {
-      let query = db.from("articles").select("id,headline,status,updated_at,is_breaking,is_featured").order("updated_at", { ascending: false }).limit(100);
+      let query = db.from("articles").select("id,headline,status,updated_at,is_breaking,is_featured,image_id").order("updated_at", { ascending: false }).limit(100);
       if (activeStatus !== "all") query = query.eq("status", activeStatus);
       return query;
     })(),
   ]);
+
+  const storyIds = (listResult.data || []).map((story) => story.id);
+  const { data: storyAssets } = storyIds.length
+    ? await db.from("article_media").select("article_id,asset_type").in("article_id", storyIds)
+    : { data: [] as { article_id: string; asset_type: string }[] };
+  const assetCounts = new Map<string, { images: number; videos: number }>();
+  for (const asset of storyAssets || []) {
+    const count = assetCounts.get(asset.article_id) || { images: 0, videos: 0 };
+    if (asset.asset_type === "image") count.images += 1;
+    if (asset.asset_type === "video") count.videos += 1;
+    assetCounts.set(asset.article_id, count);
+  }
 
   const metrics = [
     { label: "Total stories", value: total.count ?? 0, note: "Across your newsroom", tone: "navy" },
@@ -84,8 +96,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <div style={{ borderTop: "1px solid #dce1e7" }}>
           {(listResult.data || []).map((article) => (
             <Link className="admin-article-row" key={article.id} href={"/admin/" + article.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "17px 5px", borderBottom: "1px solid #dce1e7", color: "#172334", textDecoration: "none" }}>
-              <span><strong style={{ display: "block", fontSize: 14 }}>{article.headline}</strong><span style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 6 }}>{article.is_breaking && <small style={{ color: "#c92332", fontSize: 9, fontWeight: 900, letterSpacing: ".08em" }}>BREAKING NEWS</small>}{article.is_featured && <small style={{ color: "#344f6b", fontSize: 9, fontWeight: 900, letterSpacing: ".08em" }}>EDITOR'S PICK</small>}</span><small style={{ display: "block", color: "#8791a0", marginTop: 5 }}>Last updated {new Date(article.updated_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</small></span>
-              <span style={{ color: article.status === "published" ? "#16713b" : article.status === "in_review" ? "#c92332" : "#a65b00", fontSize: 10, fontWeight: 900, textTransform: "uppercase", whiteSpace: "nowrap" }}>{article.status.replace("_", " ")}</span>
+              <span><strong style={{ display: "block", fontSize: 14 }}>{article.headline}</strong><span style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 6 }}>{article.is_breaking && <small style={{ color: "#c92332", fontSize: 9, fontWeight: 900, letterSpacing: ".08em" }}>BREAKING NEWS</small>}{article.is_featured && <small style={{ color: "#344f6b", fontSize: 9, fontWeight: 900, letterSpacing: ".08em" }}>EDITOR'S PICK</small>}</span><small style={{ display: "block", color: "#8791a0", marginTop: 5 }}>Last updated {new Date(article.updated_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</small><small style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 7, color: "#526174", fontWeight: 700 }}><span>{(article.image_id ? 1 : 0) + (assetCounts.get(article.id)?.images || 0)} image{(article.image_id ? 1 : 0) + (assetCounts.get(article.id)?.images || 0) === 1 ? "" : "s"}</span><span>{assetCounts.get(article.id)?.videos || 0} video{(assetCounts.get(article.id)?.videos || 0) === 1 ? "" : "s"}</span></small></span>
+              <span style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}><span style={{ color: article.status === "published" ? "#16713b" : article.status === "in_review" ? "#c92332" : article.status === "approved" ? "#17643a" : "#a65b00", fontSize: 10, fontWeight: 900, textTransform: "uppercase", whiteSpace: "nowrap" }}>{article.status.replace("_", " ")}</span>{article.status !== "published" && article.status !== "approved" && <span style={{ background: "#17643a", color: "#fff", padding: "8px 10px", borderRadius: 3, fontSize: 10, fontWeight: 900, whiteSpace: "nowrap" }}>Review &amp; approve</span>}</span>
             </Link>
           ))}
           {!listResult.data?.length && <p style={{ padding: 22, color: "#657184" }}>No stories in this view. Choose another filter or create a new draft.</p>}
