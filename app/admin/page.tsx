@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/supabase/server";
+import { isPreviewReadOnly, requireAdmin } from "@/lib/supabase/server";
 import { signOut } from "@/app/login/actions";
 
 const statuses = [
@@ -9,7 +9,7 @@ const statuses = [
 
 export default async function Admin({ searchParams }: { searchParams: Promise<{ published?: string; deleted?: string; error?: string; status?: string }> }) {
   const params = await searchParams;
-  const readOnly = process.env.VERCEL_ENV === "preview";
+  const readOnly = isPreviewReadOnly();
   const activeStatus = statuses.some(([key]) => key === params.status) ? (params.status || "all") : "all";
   const { db, user } = await requireAdmin();
 
