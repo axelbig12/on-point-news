@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/supabase/server";
+import { isPreviewReadOnly, requireAdmin } from "@/lib/supabase/server";
 import AdminImageUpload from "@/components/admin-image-upload";
 import { saveMediaDetails } from "./actions";
 
@@ -7,7 +7,7 @@ type MediaRow = { id: string; path: string; alt: string | null; description: str
 
 export default async function MediaLibrary({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const params = await searchParams;
-  const readOnly = process.env.VERCEL_ENV === "preview";
+  const readOnly = isPreviewReadOnly();
   const { db } = await requireAdmin();
   const [{ data: media, error: mediaError }, { data: articles, error: articleError }] = await Promise.all([
     db.from("media").select("id,path,alt,description,caption,credit,license").order("id", { ascending: false }),
