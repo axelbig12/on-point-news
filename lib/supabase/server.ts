@@ -2,6 +2,24 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+const STAGING_SUPABASE_URL = "https://izebwrbmycipnlnwcvlk.supabase.co";
+
+function isIsolatedStagingPreview() {
+  return process.env.VERCEL_ENV === "preview"
+    && process.env.ON_POINT_STAGING_WRITES === "true"
+    && process.env.NEXT_PUBLIC_SUPABASE_URL === STAGING_SUPABASE_URL;
+}
+
+export function isPreviewReadOnly() {
+  return process.env.VERCEL_ENV === "preview" && !isIsolatedStagingPreview();
+}
+
+export function assertAdminWritesAllowed() {
+  if (process.env.VERCEL_ENV === "preview" && !isIsolatedStagingPreview()) {
+    throw new Error("This preview is read-only. Writes are enabled only for the isolated On Point News staging database.");
+  }
+}
+
 export async function serverDb(rememberMe = false) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;

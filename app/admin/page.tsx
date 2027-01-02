@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/supabase/server";
+import { isPreviewReadOnly, requireAdmin } from "@/lib/supabase/server";
 import { signOut } from "@/app/login/actions";
 
 const statuses = [
@@ -9,6 +9,7 @@ const statuses = [
 
 export default async function Admin({ searchParams }: { searchParams: Promise<{ published?: string; deleted?: string; error?: string; status?: string }> }) {
   const params = await searchParams;
+  const readOnly = isPreviewReadOnly();
   const activeStatus = statuses.some(([key]) => key === params.status) ? (params.status || "all") : "all";
   const { db, user } = await requireAdmin();
 
@@ -20,11 +21,23 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     db.from("articles").select("id", { count: "exact", head: true }).eq("status", "published"),
     db.from("articles").select("id", { count: "exact", head: true }).eq("status", "scheduled"),
     (() => {
-      let query = db.from("articles").select("id,headline,status,updated_at,is_breaking,is_featured").order("updated_at", { ascending: false }).limit(100);
+      let query = db.from("articles").select("id,headline,status,updated_at,is_breaking,is_featured,image_id").order("updated_at", { ascending: false }).limit(100);
       if (activeStatus !== "all") query = query.eq("status", activeStatus);
       return query;
     })(),
   ]);
+
+  const storyIds = (listResult.data || []).map((story) => story.id);
+  const { data: storyAssets } = storyIds.length
+    ? await db.from("article_media").select("article_id,asset_type").in("article_id", storyIds)
+    : { data: [] as { article_id: string; asset_type: string }[] };
+  const assetCounts = new Map<string, { images: number; videos: number }>();
+  for (const asset of storyAssets || []) {
+    const count = assetCounts.get(asset.article_id) || { images: 0, videos: 0 };
+    if (asset.asset_type === "image") count.images += 1;
+    if (asset.asset_type === "video") count.videos += 1;
+    assetCounts.set(asset.article_id, count);
+  }
 
   const metrics = [
     { label: "Total stories", value: total.count ?? 0, note: "Across your newsroom", tone: "navy" },
@@ -46,6 +59,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <form action={signOut}><button style={{ padding: "11px 15px", background: "#101f33", color: "white", border: 0, borderRadius: 4, fontWeight: 800 }}>Sign out</button></form>
       </header>
 
+      {readOnly && <p role="note" style={{ marginTop: 18, padding: 12, background: "#fff7e6", color: "#805400", borderRadius: 4 }}>Preview mode — this newsroom is connected to production content for viewing only. All admin write actions are disabled.</p>}
       {params.published && <p role="status" style={{ background: "#e9f7ee", borderLeft: "4px solid #16834a", padding: 13, color: "#185b37" }}>Article published successfully.</p>}{params.deleted && <p role="status" style={{ background: "#e9f7ee", borderLeft: "4px solid #16834a", padding: 13, color: "#185b37" }}>Published article deleted.</p>}{params.error && <p role="alert" style={{ background: "#fff1f2", borderLeft: "4px solid #c92332", padding: 13, color: "#8f1d2c" }}>{params.error}</p>}
 
       <section style={{ marginTop: 25 }}>
@@ -66,7 +80,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
       <section className="editorial-reminder" style={{ display: "flex", alignItems: "center", gap: 15, margin: "23px 0 27px", padding: 18, background: "#f3f5f7", borderLeft: "4px solid #c92332" }}>
         <div aria-hidden="true" style={{ width: 36, height: 36, flex: "0 0 36px", display: "grid", placeItems: "center", borderRadius: "50%", background: "#fff", color: "#c92332", fontSize: 18, fontWeight: 900 }}>✓</div>
-        <div><strong style={{ display: "block", font: "bold 17px Georgia,serif" }}>You are the final editor.</strong><span style={{ color: "#657184", fontSize: 13, lineHeight: 1.6 }}>Stories stay private until you explicitly approve and publish them. Keep checking sources, facts and image rights before release.</span></div>
+        <div><strong style={{ display: "block", font: "bold 17px Georgia,serif" }}>You are the final editor.</strong><span style={{ color: "#657184", fontSize: 13, lineHeight: 1.6 }}>Approval and publication are separate. Approve a story when your checks are complete; it stays private until you explicitly choose to publish it.</span></div>
       </section>
 
       <section>
@@ -82,8 +96,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <div style={{ borderTop: "1px solid #dce1e7" }}>
           {(listResult.data || []).map((article) => (
             <Link className="admin-article-row" key={article.id} href={"/admin/" + article.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "17px 5px", borderBottom: "1px solid #dce1e7", color: "#172334", textDecoration: "none" }}>
-              <span><strong style={{ display: "block", fontSize: 14 }}>{article.headline}</strong><span style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 6 }}>{article.is_breaking && <small style={{ color: "#c92332", fontSize: 9, fontWeight: 900, letterSpacing: ".08em" }}>BREAKING NEWS</small>}{article.is_featured && <small style={{ color: "#344f6b", fontSize: 9, fontWeight: 900, letterSpacing: ".08em" }}>EDITOR'S PICK</small>}</span><small style={{ display: "block", color: "#8791a0", marginTop: 5 }}>Last updated {new Date(article.updated_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</small></span>
-              <span style={{ color: article.status === "published" ? "#16713b" : article.status === "in_review" ? "#c92332" : "#a65b00", fontSize: 10, fontWeight: 900, textTransform: "uppercase", whiteSpace: "nowrap" }}>{article.status.replace("_", " ")}</span>
+              <span><strong style={{ display: "block", fontSize: 14 }}>{article.headline}</strong><span style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 6 }}>{article.is_breaking && <small style={{ color: "#c92332", fontSize: 9, fontWeight: 900, letterSpacing: ".08em" }}>BREAKING NEWS</small>}{article.is_featured && <small style={{ color: "#344f6b", fontSize: 9, fontWeight: 900, letterSpacing: ".08em" }}>EDITOR'S PICK</small>}</span><small style={{ display: "block", color: "#8791a0", marginTop: 5 }}>Last updated {new Date(article.updated_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</small><small style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 7, color: "#526174", fontWeight: 700 }}><span>{(article.image_id ? 1 : 0) + (assetCounts.get(article.id)?.images || 0)} image{(article.image_id ? 1 : 0) + (assetCounts.get(article.id)?.images || 0) === 1 ? "" : "s"}</span><span>{assetCounts.get(article.id)?.videos || 0} video{(assetCounts.get(article.id)?.videos || 0) === 1 ? "" : "s"}</span></small></span>
+              <span style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}><span style={{ color: article.status === "published" ? "#16713b" : article.status === "in_review" ? "#c92332" : article.status === "approved" ? "#17643a" : "#a65b00", fontSize: 10, fontWeight: 900, textTransform: "uppercase", whiteSpace: "nowrap" }}>{article.status.replace("_", " ")}</span>{(article.status === "draft" || article.status === "in_review") && <span style={{ background: "#17643a", color: "#fff", padding: "8px 10px", borderRadius: 3, fontSize: 10, fontWeight: 900, whiteSpace: "nowrap" }}>Review &amp; approve</span>}</span>
             </Link>
           ))}
           {!listResult.data?.length && <p style={{ padding: 22, color: "#657184" }}>No stories in this view. Choose another filter or create a new draft.</p>}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -7,6 +8,23 @@ import ArticleViewTracker from "@/components/article-view-tracker";
 import RecipeCard from "@/components/recipe-card";
 
 const siteUrl = "https://on-point-news-7lei.vercel.app";
+
+function videoEmbedUrl(value: string) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+    if (host === "youtu.be") { const id = url.pathname.slice(1); return /^[A-Za-z0-9_-]{6,}$/.test(id) ? "https://www.youtube-nocookie.com/embed/" + id : null; }
+    if (host === "youtube.com" || host === "m.youtube.com") {
+      const id = url.searchParams.get("v") || url.pathname.match(/\/embed\/([^/]+)/)?.[1];
+      return id && /^[A-Za-z0-9_-]{6,}$/.test(id) ? "https://www.youtube-nocookie.com/embed/" + id : null;
+    }
+    if (host === "vimeo.com") {
+      const id = url.pathname.split("/").filter(Boolean)[0];
+      return id && /^\\d+$/.test(id) ? "https://player.vimeo.com/video/" + id : null;
+    }
+  } catch {}
+  return null;
+}
 
 function schemaDuration(value?: string) {
   if (!value) return undefined;
@@ -18,7 +36,7 @@ function schemaDuration(value?: string) {
     m: "M", min: "M", mins: "M", minute: "M", minutes: "M",
     s: "S", sec: "S", secs: "S", second: "S", seconds: "S",
   };
-  const matches = [...trimmed.matchAll(/(\\d+(?:\\.\\d+)?)\\s*(days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\\b/gi)];
+  const matches = [...trimmed.matchAll(/(\\d+(?:\.\\d+)?)\\s*(days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\\b/gi)];
   if (!matches.length) return undefined;
   let datePart = "";
   let timePart = "";
@@ -74,6 +92,9 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
     .select("id,headline,subtitle,seo_description,body,publish_at,updated_at,slug,category_id,categories(name,slug),authors(name),sources(name,url),media(path,alt,caption,credit)")
     .eq("slug", slug).eq("status", "published").lte("publish_at", new Date().toISOString()).maybeSingle();
   if (!a) notFound();
+  const { data: articleAssets } = await db.from("article_media").select("id,asset_type,placement,sort_order,paragraph_index,external_url,caption,media(path,alt,caption,credit)").eq("article_id", a.id).order("sort_order", { ascending: true });
+  const supportingAssets = (articleAssets || []) as any[];
+  const bodyParagraphs = a.body.split(/\r?\n\s*\r?\n/).filter((paragraph: string) => paragraph.trim());
   const media = (Array.isArray(a.media) ? a.media[0] : a.media) as any;
   const category = (Array.isArray(a.categories) ? a.categories[0] : a.categories) as any;
   const author = (Array.isArray(a.authors) ? a.authors[0] : a.authors) as any;
@@ -140,7 +161,9 @@ export default async function Article({ params }: { params: Promise<{ slug: stri
     {a.subtitle && <p style={{ fontSize:21, lineHeight:1.5, color:"#657184" }}>{a.subtitle}</p>}
     <p className="article-byline" style={{ fontSize:12, color:"#657184", borderBottom:"1px solid #dce1e7", paddingBottom:18 }}>{author?.name || "On Point News"} · {new Date(a.publish_at).toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric" })} · {readingMinutes} min read</p>
     {media?.path && <figure style={{ margin:"28px 0" }}><Image src={media.path} alt={media.alt || a.headline} width={1200} height={800} priority sizes="(max-width: 820px) 100vw, 820px" style={{ width:"100%", height:"auto", maxHeight:560, objectFit:"cover" }} />{(media.caption || media.credit) && <figcaption style={{ fontSize:12, color:"#657184", marginTop:8 }}>{media.caption}{media.credit ? ` · Photo: ${media.credit}` : ""}</figcaption>}</figure>}
-    <div className="article-body">{a.body.split(/\r?\n\s*\r?\n/).filter((paragraph: string) => paragraph.trim()).map((paragraph: string, index: number) => <p key={index}>{paragraph.trim()}</p>)}</div>
+    <div className="article-body">{bodyParagraphs.map((paragraph: string, index: number) => <Fragment key={index}><p>{paragraph.trim()}</p>{supportingAssets.filter(asset=>asset.asset_type==="image"&&asset.placement==="inline"&&asset.paragraph_index===index+1).map((asset:any)=>{const photo=Array.isArray(asset.media)?asset.media[0]:asset.media;return photo?.path?<figure key={asset.id} style={{margin:"26px 0"}}><Image src={photo.path} alt={photo.alt||a.headline} width={1000} height={650} sizes="(max-width: 820px) 100vw, 720px" style={{width:"100%",height:"auto",objectFit:"contain"}}/>{(asset.caption||photo.caption||photo.credit)&&<figcaption style={{fontSize:12,color:"#657184",marginTop:7}}>{asset.caption||photo.caption}{photo.credit?" · Photo: "+photo.credit:""}</figcaption>}</figure>:null})}</Fragment>)}</div>
+    {supportingAssets.some(asset=>asset.asset_type==="image"&&asset.placement==="gallery")&&<section aria-label="Photo gallery" style={{margin:"34px 0",padding:"20px 0",borderTop:"2px solid #101f33"}}><h2 style={{font:"bold 23px Georgia,serif",margin:"0 0 14px"}}>Photo gallery</h2><div style={{display:"flex",gap:14,overflowX:"auto",scrollSnapType:"x mandatory",paddingBottom:10}}>{supportingAssets.filter(asset=>asset.asset_type==="image"&&asset.placement==="gallery").map((asset:any)=>{const photo=Array.isArray(asset.media)?asset.media[0]:asset.media;return photo?.path?<figure key={asset.id} style={{margin:0,flex:"0 0 min(82%,560px)",scrollSnapAlign:"start"}}><Image src={photo.path} alt={photo.alt||a.headline} width={900} height={600} sizes="(max-width: 700px) 82vw, 560px" style={{width:"100%",height:"auto",aspectRatio:"3/2",objectFit:"cover"}}/>{(asset.caption||photo.caption||photo.credit)&&<figcaption style={{fontSize:12,color:"#657184",marginTop:7}}>{asset.caption||photo.caption}{photo.credit?" · Photo: "+photo.credit:""}</figcaption>}</figure>:null})}</div><p style={{fontSize:11,color:"#657184",margin:"6px 0 0"}}>Swipe or scroll to view more photos.</p></section>}
+    {supportingAssets.filter(asset=>asset.asset_type==="video").map((asset:any)=>{const embed=asset.external_url?videoEmbedUrl(asset.external_url):null;return embed?<figure key={asset.id} style={{margin:"34px 0"}}><div style={{position:"relative",width:"100%",aspectRatio:"16/9",background:"#101f33"}}><iframe src={embed} title={asset.caption||"Video accompanying "+a.headline} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen style={{position:"absolute",inset:0,width:"100%",height:"100%",border:0}}/></div>{asset.caption&&<figcaption style={{fontSize:12,color:"#657184",marginTop:7}}>{asset.caption}</figcaption>}</figure>:null})}
     <section aria-label="Share this article" style={{ marginTop:34, padding:"20px 0", borderTop:"1px solid #dce1e7", borderBottom:"1px solid #dce1e7" }}>
       <h2 style={{ font:"bold 17px Arial,sans-serif", margin:"0 0 12px" }}>Share this story</h2>
       <div style={{ display:"flex", flexWrap:"wrap", gap:10 }}>
