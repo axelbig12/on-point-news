@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireAdmin } from "@/lib/supabase/server";
+import { isPreviewReadOnly, requireAdmin } from "@/lib/supabase/server";
 import { approveArticle, deletePublishedArticle, publishArticle, saveDraft } from "../actions";
 import DeletePublishedArticleButton from "@/components/delete-published-article-button";
 import AdminImageUpload from "@/components/admin-image-upload";
@@ -8,7 +8,7 @@ import ArticleMediaManager from "@/components/article-media-manager";
 
 export default async function EditArticle({params,searchParams}:{params:Promise<{id:string}>,searchParams:Promise<{error?:string,saved?:string,approved?:string}>}) {
   const {id}=await params; const {error,saved,approved}=await searchParams;
-  const readOnly = process.env.VERCEL_ENV === "preview";
+  const readOnly = isPreviewReadOnly();
   const {db}=await requireAdmin();
   const [{data:article},{data:categories},{data:allMedia},{data:linkedImages},{data:articleAssets}]=await Promise.all([
     db.from("articles").select("id,headline,subtitle,body,category_id,status,image_id,is_breaking,is_featured,media(path,alt,description,caption,credit)").eq("id",id).maybeSingle(),
